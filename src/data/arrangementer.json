@@ -1,5 +1,5 @@
 {
-  "oppdatert": "2026-11-29T14:36:24.095Z",
+  "oppdatert": "2026-11-30T17:29:00.708Z",
   "kilde": "fellesforbundet.no — kurs og konferanser (Region Nord + landsdekkende)",
   "kildeUrl": "https://www.fellesforbundet.no/events/",
   "arrangementer": [
@@ -39,6 +39,20 @@
       "url": "https://www.fellesforbundet.no/event/konsernkurs-pilot/"
     },
     {
+      "tittel": "Bransjekonferanse Grafisk 26.-27. januar 2027",
+      "type": "Konferanse",
+      "dato": "2027-01-26T00:00:00",
+      "sted": "Radisson Blu Airport Hotel, Gardermoen",
+      "url": "https://www.fellesforbundet.no/event/bransjekonferanse-grafisk-26-27-januar-2027/"
+    },
+    {
+      "tittel": "Bransjekonferanse Grønn Sektor",
+      "type": "Konferanse",
+      "dato": "2027-01-27T00:00:00",
+      "sted": "Scandic St.Olavs Plass, Oslo",
+      "url": "https://www.fellesforbundet.no/event/bransjekonferanse-gronn-sektor-2/"
+    },
+    {
       "tittel": "Styrekurs – Ansatterepresentasjon i selskapsstyre",
       "type": "Kurs",
       "dato": "2027-01-27T00:00:00",
@@ -60,32 +74,18 @@
       "url": "https://www.fellesforbundet.no/event/lo-havenergi-konferanse/"
     },
     {
+      "tittel": "Workshop for organisasjonsarbeidere",
+      "type": "Kurs",
+      "dato": "2027-02-11T00:00:00",
+      "sted": "",
+      "url": "https://www.fellesforbundet.no/event/workshop-for-organisasjonsarbeidere/"
+    },
+    {
       "tittel": "Konsernkonferanse for Havbruk",
       "type": "Konferanse",
       "dato": "2027-02-16T00:00:00",
       "sted": "Radisson Hotel & Conference Centre Oslo Airport (Radisson RED)",
       "url": "https://www.fellesforbundet.no/event/konsernkonferanse-for-havbruk/"
-    },
-    {
-      "tittel": "Tillitsvalgt 2 – Region Nord",
-      "type": "Kurs",
-      "dato": "2027-03-15T00:00:00",
-      "sted": "Thon Hotel Nordlys",
-      "url": "https://www.fellesforbundet.no/event/tillitsvalgt-2-region-nord/"
-    },
-    {
-      "tittel": "Tillitsvalgt 3 – Region Nord",
-      "type": "Kurs",
-      "dato": "2027-04-26T00:00:00",
-      "sted": "Thon Hotel Polar, Tromsø",
-      "url": "https://www.fellesforbundet.no/event/tillitsvalgt-3-region-nord/"
-    },
-    {
-      "tittel": "Tillitsvalgt 3 – Region Nord",
-      "type": "Kurs",
-      "dato": "2027-04-26T00:00:00",
-      "sted": "Thon Hotel Polar, Troms",
-      "url": "https://www.fellesforbundet.no/event/tillitsvalgt-3-region-nord-2/"
     }
   ]
 }
