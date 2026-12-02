@@ -1,22 +1,8 @@
 {
-  "oppdatert": "2026-11-30T17:29:00.708Z",
+  "oppdatert": "2026-12-02T00:29:18.749Z",
   "kilde": "fellesforbundet.no — kurs og konferanser (Region Nord + landsdekkende)",
   "kildeUrl": "https://www.fellesforbundet.no/events/",
   "arrangementer": [
-    {
-      "tittel": "Tillitsvalgt 4 – alle fylker",
-      "type": "Kurs",
-      "dato": "2026-11-30T00:00:00",
-      "sted": "Scandic Hell, Stjørdal",
-      "url": "https://www.fellesforbundet.no/event/tillitsvalgt-4-alle-fylker/"
-    },
-    {
-      "tittel": "Skipsverftskonferansen",
-      "type": "Konferanse",
-      "dato": "2026-12-01T00:00:00",
-      "sted": "",
-      "url": "https://www.fellesforbundet.no/event/skipsverftskonferansen/"
-    },
     {
       "tittel": "Webinar: Hvordan bruke Industriens kompetansefond",
       "type": "Kurs",
@@ -86,6 +72,20 @@
       "dato": "2027-02-16T00:00:00",
       "sted": "Radisson Hotel & Conference Centre Oslo Airport (Radisson RED)",
       "url": "https://www.fellesforbundet.no/event/konsernkonferanse-for-havbruk/"
+    },
+    {
+      "tittel": "Tillitsvalgt 2 – Region Nord",
+      "type": "Kurs",
+      "dato": "2027-03-15T00:00:00",
+      "sted": "Thon Hotel Nordlys",
+      "url": "https://www.fellesforbundet.no/event/tillitsvalgt-2-region-nord/"
+    },
+    {
+      "tittel": "Tillitsvalgt 3 – Region Nord",
+      "type": "Kurs",
+      "dato": "2027-04-26T00:00:00",
+      "sted": "Thon Hotel Polar, Tromsø",
+      "url": "https://www.fellesforbundet.no/event/tillitsvalgt-3-region-nord/"
     }
   ]
 }
