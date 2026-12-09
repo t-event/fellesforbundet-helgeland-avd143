@@ -1,5 +1,5 @@
 {
-  "oppdatert": "2026-12-08T17:14:57.415Z",
+  "oppdatert": "2026-12-09T19:29:23.325Z",
   "kilde": "fellesforbundet.no — kurs og konferanser (Region Nord + landsdekkende)",
   "kildeUrl": "https://www.fellesforbundet.no/events/",
   "arrangementer": [
@@ -25,7 +25,7 @@
       "url": "https://www.fellesforbundet.no/event/konsernkurs-pilot/"
     },
     {
-      "tittel": "Bransjekonferanse Grafisk 26.-27. januar 2027",
+      "tittel": "Bransjekonferanse Grafisk",
       "type": "Konferanse",
       "dato": "2027-01-26T00:00:00",
       "sted": "Radisson Blu Airport Hotel, Gardermoen",
@@ -53,13 +53,6 @@
       "url": "https://www.fellesforbundet.no/event/den-regionale-ungdomskonferansen-nord/"
     },
     {
-      "tittel": "Kurs for kontrollkomité (pilot)",
-      "type": "Kurs",
-      "dato": "2027-01-28T00:00:00",
-      "sted": "",
-      "url": "https://www.fellesforbundet.no/event/kurs-for-kontrollkomite-pilot/"
-    },
-    {
       "tittel": "Tillitsvalgt 1 – Region Nord-Norge",
       "type": "Kurs",
       "dato": "2027-02-01T00:00:00",
@@ -72,6 +65,13 @@
       "dato": "2027-02-02T00:00:00",
       "sted": "Scandic Bergen City",
       "url": "https://www.fellesforbundet.no/event/lo-havenergi-konferanse/"
+    },
+    {
+      "tittel": "Bransjekonferanse Grossist",
+      "type": "Konferanse",
+      "dato": "2027-02-04T00:00:00",
+      "sted": "Clarion Hotel Oslo Airport, Gardermoen",
+      "url": "https://www.fellesforbundet.no/event/bransjekonferanse-grossist/"
     },
     {
       "tittel": "Workshop for organisasjonsarbeidere",
