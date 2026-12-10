@@ -1,5 +1,5 @@
 {
-  "oppdatert": "2026-12-09T19:29:23.325Z",
+  "oppdatert": "2026-12-10T21:27:03.050Z",
   "kilde": "fellesforbundet.no — kurs og konferanser (Region Nord + landsdekkende)",
   "kildeUrl": "https://www.fellesforbundet.no/events/",
   "arrangementer": [
@@ -81,11 +81,11 @@
       "url": "https://www.fellesforbundet.no/event/workshop-for-organisasjonsarbeidere/"
     },
     {
-      "tittel": "Konsernkonferanse for Havbruk",
+      "tittel": "Bransjekonferanse Industri",
       "type": "Konferanse",
       "dato": "2027-02-16T00:00:00",
-      "sted": "Radisson Hotel & Conference Centre Oslo Airport (Radisson RED)",
-      "url": "https://www.fellesforbundet.no/event/konsernkonferanse-for-havbruk/"
+      "sted": "Quality Airport Hotel Gardermoen",
+      "url": "https://www.fellesforbundet.no/event/bransjekonferanse-industri-2/"
     }
   ]
 }
