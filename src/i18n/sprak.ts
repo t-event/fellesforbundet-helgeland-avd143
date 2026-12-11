@@ -33,16 +33,16 @@ export type Sprakkode = 'nb' | 'en' | 'ro' | 'es' | 'pl' | 'lt' | 'lv';
 export const MIN_DEKNING = 0.85;
 
 // Antall tekster som skal oversettes totalt. Oppdateres av `npm run tekster`.
-export const ANTALL_TEKSTER = 804;
+export const ANTALL_TEKSTER = 806;
 
 // Andel oversatt per språk (0–1). Skrives av `npm run tekster` — her ligger
 // bare tall, aldri selve tekstene.
 export const DEKNING: Record<string, number> = {
-  es: 1.0000,
-  lt: 1.0000,
-  lv: 1.0000,
-  pl: 1.0000,
-  ro: 1.0000,
+  es: 0.9988,
+  lt: 0.9988,
+  lv: 0.9988,
+  pl: 0.9988,
+  ro: 0.9988,
 };
 
 export interface Sprak {

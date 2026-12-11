@@ -47,7 +47,13 @@ const currentPath = Astro.url.pathname.replace(base, '').replace(/\/$/, '') || '
       <nav class="topbar-nav" aria-label="Avdelings-snarveier" data-en-aria="Branch shortcuts">
         <a href={`${base}/om-oss`} class={currentPath === '/om-oss' ? 'active' : ''} data-en="About the branch">Om avdelingen</a>
         <a href={`${base}/tillitsvalgte`} class={currentPath === '/tillitsvalgte' ? 'active' : ''} data-en="Shop stewards">Tillitsvalgte</a>
-        <a href={MIN_SIDE} target="_blank" rel="noopener noreferrer" data-en="My Page ↗">Min Side ↗</a>
+        {/* Min side = Fellesforbundets medlemsportal (medlemskort, kontingent,
+            egne opplysninger). Den eneste topp-lenken som også vises på mobil. */}
+        <a href={MIN_SIDE} class="topbar-minside" target="_blank" rel="noopener noreferrer">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+          <span data-en="My page">Min side</span>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="topbar-ekstern"><path d="M7 17 17 7M9 7h8v8"/></svg>
+        </a>
       </nav>
       {/* Språkvelger. To språk = flaggene ved siden av hverandre; flere enn to
           får ikke plass i headeren, så da blir det en nedtrekksmeny med
