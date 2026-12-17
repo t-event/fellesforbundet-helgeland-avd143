@@ -1,22 +1,8 @@
 {
-  "oppdatert": "2026-12-16T16:20:44.995Z",
+  "oppdatert": "2026-12-17T11:57:25.771Z",
   "kilde": "fellesforbundet.no — kurs og konferanser (Region Nord + landsdekkende)",
   "kildeUrl": "https://www.fellesforbundet.no/events/",
   "arrangementer": [
-    {
-      "tittel": "Webinar: Hvordan bruke Industriens kompetansefond",
-      "type": "Kurs",
-      "dato": "2026-12-16T00:00:00",
-      "sted": "",
-      "url": "https://www.fellesforbundet.no/event/webinar-hvordan-bruke-industriens-kompetansefond/"
-    },
-    {
-      "tittel": "Organisasjonskonferanse 2026",
-      "type": "Konferanse",
-      "dato": "2026-12-16T00:00:00",
-      "sted": "Clarion Hotel & Congress Oslo Airport",
-      "url": "https://www.fellesforbundet.no/event/organisasjonskonferanse-2026/"
-    },
     {
       "tittel": "Konsernkurs (Pilot)",
       "type": "Kurs",
@@ -60,6 +46,13 @@
       "url": "https://www.fellesforbundet.no/event/tillitsvalgt-1-region-nord-2/"
     },
     {
+      "tittel": "Tillitsvalgt 4 – alle fylker",
+      "type": "Kurs",
+      "dato": "2027-02-01T00:00:00",
+      "sted": "",
+      "url": "https://www.fellesforbundet.no/event/tillitsvalgt-4-alle-fylker-4/"
+    },
+    {
       "tittel": "LO havenergi konferanse",
       "type": "Konferanse",
       "dato": "2027-02-02T00:00:00",
@@ -86,6 +79,13 @@
       "dato": "2027-02-16T00:00:00",
       "sted": "Quality Airport Hotel Gardermoen",
       "url": "https://www.fellesforbundet.no/event/bransjekonferanse-industri-2/"
+    },
+    {
+      "tittel": "Konsernkonferanse for Havbruk",
+      "type": "Konferanse",
+      "dato": "2027-02-16T00:00:00",
+      "sted": "Radisson Hotel & Conference Centre Oslo Airport (Radisson RED)",
+      "url": "https://www.fellesforbundet.no/event/konsernkonferanse-for-havbruk/"
     }
   ]
 }
