@@ -1,11 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { KONTAKT } from '../config.ts';
+import { KONTAKT, PRISER } from '../config.ts';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <Layout
-  title="Hjelpesenter — Fellesforbundet Helgeland Hytteutleie"
-  titleEn="Help centre — Fellesforbundet Helgeland Cabin Rental"
+  title="Hjelpesenter for hytteleie — Fellesforbundet Helgeland avd. 143"
+  titleEn="Cabin help centre — Fellesforbundet Helgeland branch 143"
   description="Finn svar på vanlige spørsmål om hytteleie i Umbukta og Øvre Elsvatn. Eller ta kontakt med Fellesforbundet Helgeland avd. 143 direkte."
   ogImage="/images/og/og-hytter.jpg"
   ogImageAlt="Hytta i Umbukta — mørkbeiset tømmerhytte med terrasse i fjellet"
@@ -54,9 +55,9 @@ import { KONTAKT } from '../config.ts';
 
             <div class="acc-item">
               <button class="acc-head"><b data-en="The calendar didn't update after I sent a request.">Kalenderen oppdaterte seg ikke etter at jeg sendte forespørsel.</b><span class="acc-icon" aria-hidden="true">+</span></button>
-              <div class="acc-body" data-en="The office processes the request and updates the calendar manually in Outlook. The website calendar refreshes automatically roughly once an hour.">
+              <div class="acc-body" data-en="The office processes the request and updates the calendar manually in Outlook. The website calendar refreshes automatically, usually several times a day.">
                 Avdelingen behandler forespørselen og oppdaterer kalenderen manuelt i Outlook.
-                Kalenderen på nettsiden oppdateres automatisk omtrent én gang i timen.
+                Kalenderen på nettsiden oppdateres automatisk, vanligvis flere ganger i døgnet.
               </div>
             </div>
 
@@ -81,6 +82,10 @@ import { KONTAKT } from '../config.ts';
               <div class="acc-body">
                 <span data-en="Yes! The Øvre Elsvatn cabin is open to everyone and is booked via ">Ja! Hytta i Øvre Elsvatn er åpen for alle og bookes via </span><a href="https://www.inatur.no/hytte/670e2bd422a51709667760cd/hytte-i-ovre-elsvatn-hattfjelldal" target="_blank" rel="noopener noreferrer" class="btn-link">inatur.no ↗</a><span data-en=". The Umbukta cabin is for LO members only.">.
                 Hytta i Umbukta er kun for LO-medlemmer.</span>
+                <p style="margin-top:8px;">
+                  <b>Øvre Elsvatn:</b> <span data-en="Keys are collected in Mosjøen or Hattfjelldal by appointment">Nøkkel hentes i Mosjøen eller Hattfjelldal etter avtale</span>.
+                  <span data-en="Not rented out in December and January">Leies ikke ut i desember og januar</span>.
+                </p>
               </div>
             </div>
 
@@ -94,9 +99,10 @@ import { KONTAKT } from '../config.ts';
 
             <div class="acc-item">
               <button class="acc-head"><b data-en="I'm an LO member but not in Fellesforbundet — can I rent?">Jeg er LO-medlem, men ikke i Fellesforbundet — kan jeg leie?</b><span class="acc-icon" aria-hidden="true">+</span></button>
-              <div class="acc-body" data-en="Yes, the Umbukta cabin is available to all LO unions. The price category is &lsquo;Other LO union&rsquo; — NOK 1,200/night. Select the correct union in the form.">
-                Ja, hytta i Umbukta er tilgjengelig for alle LO-forbund. Prisgruppen er
-                «Annet LO-forbund» — 1 200 kr/døgn. Velg riktig forbund i skjemaet.
+              <div class="acc-body">
+                {/* Tallet står utenfor den oversatte teksten, så en prisendring ikke krever nye oversettelser. */}
+                <span data-en="Yes, the Umbukta cabin is available to all LO unions. The price category is &lsquo;Other LO union&rsquo;:">Ja, hytta i Umbukta er tilgjengelig for alle LO-forbund. Prisgruppen er «Annet LO-forbund»:</span>
+                {PRISER.ANNET_LO}&nbsp;kr<span data-en="/night">/døgn</span>. <span data-en="Select the correct union in the form.">Velg riktig forbund i skjemaet.</span>
               </div>
             </div>
 
@@ -113,13 +119,15 @@ import { KONTAKT } from '../config.ts';
           </p>
 
           <div id="kontakt-suksess" class="alert alert-green" style="display:none; margin-bottom:16px;">
-            <span class="ic">✓</span>
+            <span class="ic" aria-hidden="true">✓</span>
             <p style="font-size:14.5px;" data-en="Thank you! Your message has been sent. We'll be in touch soon.">Takk! Meldingen din er sendt. Vi tar kontakt snart.</p>
           </div>
-          <div id="kontakt-feil" class="alert alert-error" style="display:none; margin-bottom:16px;">
-            <span class="ic">×</span>
-            <p id="kontakt-feil-tekst" style="font-size:14.5px;"></p>
-          </div>
+          <noscript>
+            <p style="font-size:14.5px;">
+              Skjemaet krever JavaScript. Ring oss på <a href={`tel:+47${KONTAKT.telefon}`} class="btn-link">{KONTAKT.telefonFormatert}</a>
+              eller send e-post til <a href={`mailto:${KONTAKT.epost}`} class="btn-link">{KONTAKT.epost}</a>.
+            </p>
+          </noscript>
 
           <form class="form-stack" id="kontakt-form" novalidate>
             <input type="text" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true"
@@ -139,19 +147,20 @@ import { KONTAKT } from '../config.ts';
                 <div class="field-error" id="kerr-epost" style="display:none;"></div>
               </div>
               <div class="field">
-                <label for="k-telefon" data-i18n="form_phone">Telefon</label>
+                <label for="k-telefon"><span data-i18n="form_phone">Telefon</span> <span style="font-weight:500; color:var(--tekst-svak);" data-en="(optional)">(valgfritt)</span></label>
                 <input class="input" type="tel" id="k-telefon" name="telefon"
                   placeholder="900 00 000" autocomplete="tel" />
               </div>
             </div>
             <div class="field">
               <label for="k-gjelder" data-i18n="hjelp_gjelder">Hva gjelder det?</label>
+              {/* value er alltid norsk, så kontoret får samme emne uansett språk. */}
               <select class="input" id="k-gjelder" name="gjelder">
-                <option data-en="General enquiry">Generell henvendelse</option>
-                <option data-en="Booking and payment">Booking og betaling</option>
-                <option data-en="Easter / lottery">Påske / loddtrekning</option>
-                <option data-en="Report a fault/issue at the cabin">Meld feil/mangler på hytta</option>
-                <option data-en="Other">Annet</option>
+                <option value="Generell henvendelse" data-en="General enquiry">Generell henvendelse</option>
+                <option value="Booking og betaling" data-en="Booking and payment">Booking og betaling</option>
+                <option value="Påske / loddtrekning" data-en="Easter / lottery">Påske / loddtrekning</option>
+                <option value="Meld feil/mangler på hytta" data-en="Report a fault/issue at the cabin">Meld feil/mangler på hytta</option>
+                <option value="Annet" data-en="Other">Annet</option>
               </select>
             </div>
             <div class="field">
@@ -162,12 +171,23 @@ import { KONTAKT } from '../config.ts';
             </div>
             <!-- Spamvern (hCaptcha via Web3Forms) -->
             <div class="field">
-              <div class="h-captcha" data-captcha="true"></div>
+              <div class="h-captcha"></div>
               <div class="field-error" id="kerr-captcha" style="display:none;"></div>
             </div>
-            <button class="btn btn-primary btn-block" type="submit" id="kontakt-submit" data-i18n="hjelp_send">
-              Send melding
+            <!-- Rett over knappen, ellers havner feilen utenfor skjermen på mobil -->
+            <div id="kontakt-feil" class="alert alert-error" style="display:none;">
+              <span class="ic" aria-hidden="true">×</span>
+              <p style="font-size:14.5px;"></p>
+            </div>
+            {/* Låst til skriptet er klart (skjema.ts). Uten skript ville meldinga havnet i adressen og aldri blitt sendt. */}
+            <button class="btn btn-primary btn-block" type="submit" id="kontakt-submit" disabled>
+              <span data-i18n="hjelp_send">Send melding</span>
+              <span class="spinner" style="display:none;"></span>
             </button>
+            <p class="muted" style="font-size:12.5px;">
+              <span data-en="We use your details to reply to you.">Vi bruker opplysningene til å svare deg.</span>
+              <a href={`${base}/personvern/`} style="text-decoration:underline;" data-en="Read how we handle them">Les hvordan vi behandler dem</a>
+            </p>
           </form>
 
           <!-- Kontaktinfo -->
@@ -195,71 +215,36 @@ import { KONTAKT } from '../config.ts';
     </div>
   </div>
 
-  {/* hCaptcha-widgeten lastes fra Layout.astro (etter at størrelsen er satt). */}
+  {/* hCaptcha-widgeten lastes av src/utils/captcha.ts når skjemaet tas i bruk. */}
 </Layout>
 
 <script>
   import { oversett } from '../i18n/klient.ts';
-const form    = document.getElementById('kontakt-form');
-const suksess = document.getElementById('kontakt-suksess');
-const feilBoks= document.getElementById('kontakt-feil');
-const feilTxt = document.getElementById('kontakt-feil-tekst');
-const submit  = document.getElementById('kontakt-submit');
+  import { kobleSkjema, gyldigEpost } from '../utils/skjema.ts';
 
-function setFeil(id, t) {
-  const el = document.getElementById(id);
-  if (el) { el.textContent = t; el.style.display = t ? '' : 'none'; }
-}
+  const felt = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
 
-form?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  setFeil('kerr-navn', '');
-  setFeil('kerr-epost', '');
-  setFeil('kerr-melding', '');
-  setFeil('kerr-captcha', '');
-  if (feilBoks) feilBoks.style.display = 'none';
+  const navn    = felt('k-navn');
+  const epost   = felt('k-epost');
+  const telefon = felt('k-telefon');
+  const gjelder = felt<HTMLSelectElement>('k-gjelder');
+  const melding = felt<HTMLTextAreaElement>('k-melding');
 
-  const navn    = (document.getElementById('k-navn') as HTMLInputElement).value.trim();
-  const epost   = (document.getElementById('k-epost') as HTMLInputElement).value.trim();
-  const telefon = (document.getElementById('k-telefon') as HTMLInputElement).value.trim();
-  const gjelder = (document.getElementById('k-gjelder') as HTMLSelectElement).value;
-  const melding = (document.getElementById('k-melding') as HTMLTextAreaElement).value.trim();
-
-  let ok = true;
-  if (!navn)  { setFeil('kerr-navn', oversett('Oppgi navn.', 'Enter your name.')); ok = false; }
-  if (!epost || !epost.includes('@')) { setFeil('kerr-epost', oversett('Oppgi gyldig e-post.', 'Enter a valid email.')); ok = false; }
-  if (!melding) { setFeil('kerr-melding', oversett('Skriv en melding.', 'Write a message.')); ok = false; }
-  const capEl = form?.querySelector('textarea[name="h-captcha-response"]') as HTMLTextAreaElement | null;
-  const capToken = capEl ? capEl.value : '';
-  if (capEl && !capToken) { setFeil('kerr-captcha', oversett('Fullfør captcha-en.', 'Please complete the captcha.')); ok = false; }
-  if (!ok) return;
-
-  const key = import.meta.env.PUBLIC_WEB3FORMS_KEY ?? '';
-  submit.setAttribute('disabled', 'true');
-
-  try {
-    const resp = await fetch('https://api.web3forms.com/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({
-        access_key: key,
-        subject: `Kontakthenvendelse — ${gjelder} — ${navn}`,
-        from_name: navn,
-        email: epost,
-        replyto: epost,
-        message: `Fra: ${navn}\nE-post: ${epost}\nTelefon: ${telefon || '–'}\nGjelder: ${gjelder}\n\n${melding}`,
-        'h-captcha-response': capToken,
-      }),
-    });
-    const data = await resp.json();
-    if (data.success) {
-      form.style.display = 'none';
-      if (suksess) suksess.style.display = 'flex';
-    } else throw new Error(data.message);
-  } catch {
-    submit.removeAttribute('disabled');
-    if (feilTxt) feilTxt.textContent = oversett('Det oppstod en feil. Prøv igjen eller ring oss.', 'Something went wrong. Please try again or call us.');
-    if (feilBoks) feilBoks.style.display = 'flex';
-  }
-});
+  kobleSkjema(felt<HTMLFormElement>('kontakt-form'), {
+    feilboks: 'kontakt-feil',
+    kvittering: 'kontakt-suksess',
+    captchaFeil: 'kerr-captcha',
+    valider(feil) {
+      if (!navn.value.trim()) feil(navn, 'kerr-navn', oversett('Oppgi navn.', 'Enter your name.'));
+      if (!gyldigEpost(epost)) feil(epost, 'kerr-epost', oversett('Oppgi gyldig e-postadresse.', 'Enter a valid email address.'));
+      if (!melding.value.trim()) feil(melding, 'kerr-melding', oversett('Skriv en melding.', 'Write a message.'));
+    },
+    innhold: () => ({
+      subject: `Kontakthenvendelse — ${gjelder.value} — ${navn.value.trim()}`,
+      from_name: navn.value.trim(),
+      email: epost.value.trim(),
+      replyto: epost.value.trim(),
+      message: `Fra: ${navn.value.trim()}\nE-post: ${epost.value.trim()}\nTelefon: ${telefon.value.trim() || '–'}\nGjelder: ${gjelder.value}\n\n${melding.value.trim()}`,
+    }),
+  });
 </script>

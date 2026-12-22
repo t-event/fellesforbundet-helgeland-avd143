@@ -18,10 +18,6 @@ export const KONTAKT = {
   adresse: 'Søndre gate 13',
   postnummer: '8624',
   poststed: 'Mo i Rana',
-  // Omtrentlige koordinater for kontoret (Søndre gate 13, Mo i Rana) — brukt til
-  // kartmarkør. Finjuster ved behov mot faktisk inngang.
-  lat: 66.31249,
-  lon: 14.14260,
   apningstider: '08:00–15:30',
   orgnr: '943238049',
   facebookUrl: 'https://www.facebook.com/profile.php?id=100064457660890',
@@ -84,8 +80,16 @@ export const KONTORER = [
 // Fellesforbundet sentralt — offisielle lenker (ekte)
 export const FF_LENKER = {
   medlemskap: 'https://www.fellesforbundet.no/medlemskap/',
+  // Går rett til innmeldingsskjemaet på Min side. Brukes på «Bli medlem»-knappene.
+  innmelding: 'https://www.fellesforbundet.no/medlemskap/bli-medlem/',
+  fordeler: 'https://www.fellesforbundet.no/medlemskap/medlemsfordeler/',
   kontingent: 'https://www.fellesforbundet.no/medlemskap/hva-koster-det/',
 } as const;
+
+// Medlemstallet i hele Fellesforbundet, rundet ned. Forbundets statistikk viste
+// 177 427 per 1. desember 2025. Endres tallet, må ordbøkene oppdateres også.
+// Hardt mellomrom, så tallet ikke brytes over to linjer.
+export const MEDLEMSTALL = { nb: '175\u00a0000', en: '175,000' } as const;
 
 // Nyttige eksterne lenker til Fellesforbundet og LO (vises på /nyttige-lenker).
 // Kilde: avdelingens dokument «Nyttige lenker til Fellesforbundet og LO».
@@ -126,7 +130,6 @@ export const LENKER_GRUPPER = [
       { navn: 'Hva vi gjør',           navn_en: 'What we do',            desc: 'LOs arbeid for arbeidslivet.',                        desc_en: 'LO\'s work for working life.',                      url: 'https://www.lo.no/hva-vi-gjor/' },
       { navn: 'Hva vi mener',          navn_en: 'What we stand for',     desc: 'LOs politikk og standpunkter.',                       desc_en: 'LO\'s politics and positions.',                     url: 'https://www.lo.no/hva-vi-mener/' },
       { navn: 'Bli medlem i LO',       navn_en: 'Join LO',               desc: 'Medlemskap via et LO-forbund.',                       desc_en: 'Membership through an LO union.',                   url: 'https://www.lo.no/bli-medlem/' },
-      { navn: 'Hovedavtalen',          navn_en: 'The Basic Agreement',   desc: '«Arbeidslivets grunnlov» mellom LO og NHO.',          desc_en: 'The «constitution of working life» between LO and NHO.', url: 'https://www.lo.no/hovedavtalen/' },
     ],
   },
 ] as const;
@@ -175,31 +178,46 @@ export const VEGVESEN_KAMERA_URL =
 export const YR_URL =
   `https://www.yr.no/nb/værvarsel/daglig-tabell/${UMBUKTA.lat},${UMBUKTA.lon}/`;
 
-// Full liste over LO-forbund til nedtrekksmenyen
+// Forbundene som er tilsluttet LO, til nedtrekksmenyen i bookingskjemaet.
+// Kilde: https://www.lo.no/hvem-vi-er/forbundene/ (24 forbund, desember 2026).
+// Fellesforbundet står ikke her, det har egne prisgrupper. Nylig omdøpte forbund
+// har det gamle navnet i parentes, så medlemmene finner fram.
 export const LO_FORBUND = [
-  'Fagforbundet',
+  'Arbeiderbevegelsens Presseforbund',
+  'Creo',
+  'Dramatikerforbundet',
   'EL og IT Forbundet',
-  'Industri Energi',
-  'Norsk Transportarbeiderforbund',
-  'Norsk Arbeidsmandsforbund',
-  'HK – Handel og Kontor',
+  'Fagforbundet',
   'Fellesorganisasjonen (FO)',
-  'Norsk Jernbaneforbund',
-  'Norsk Nærings- og Nytelsesmiddelarbeiderforbund',
-  'Norsk Sjømannsforbund',
-  'Skolenes landsforbund',
-  'Norsk Lokomotivmannsforbund',
-  'SAFE',
-  'Parat',
-  'Musikernes fellesorganisasjon',
-  'Norges Musikkorps Forbund',
-  'NTL – Norsk Tjenestemannslag',
+  'Forbundet Styrke (tidligere Industri Energi og FLT)',
+  'Forent (tidligere NTL)',
+  'Forfatterforbundet',
+  'Handel og Kontor i Norge (HK)',
+  'Norges offisers- og spesialistforbund',
+  'Norsk Arbeidsmandsforbund',
   'Norsk Fengsels- og Friomsorgsforbund',
-  'Norsk Tollerforbund',
+  'Norsk Flygerforbund',
+  'Norsk Jernbaneforbund',
+  'Norsk Kiropraktorforening',
+  'Norsk Lokomotivførerforbund',
+  'Norsk Manuellterapeutforening',
+  'Norsk Nærings- og Nytelsesmiddelarbeiderforbund (NNN)',
+  'Norsk Sjømannsforbund',
+  'Norsk Sjøoffisersforbund',
+  'Norske Idrettsutøveres Sentralorganisasjon (NISO)',
+  'Skolenes landsforbund',
   'Annet LO-forbund',
 ] as const;
 
 export type LOForbund = typeof LO_FORBUND[number];
+
+// Anleggsarbeid på veien til Kjennsvasshytta. Kilde: UT.no-siden for hytta.
+// Fjernes når Statkraft er ferdig (etter planen ut 2027), se VEDLIKEHOLD.md.
+const KJENNSVASSVEIEN = {
+  varsel: 'Veien til Kjennsvasshytta kan være helt stengt i perioder i 2026 og 2027 på grunn av anleggsarbeid. Sjekk siden for hytta på UT.no før du drar.',
+  varsel_en: 'The road to Kjennsvasshytta may be completely closed at times in 2026 and 2027 because of construction work. Check the cabin\'s page on UT.no before you go.',
+  varselLenke: 'https://ut.no/hytte/1079/kjennsvasshytta',
+} as const;
 
 // Turtips i Umbukta-området
 export const TURTIPS = [
@@ -262,21 +280,23 @@ export const TURTIPS = [
     beskrivelse_en:
       'In summer there is a road all the way: drive to Umbukta, turn off towards Umskaret after the tunnel and follow the Akersvass/Kjennsvass road (about 40 km of gravel road). On foot via the marked route over Tverråskardet or through Leirbotnet.',
     lenke: 'https://ut.no/hytte/1079/kjennsvasshytta',
+    ...KJENNSVASSVEIEN,
   },
   {
     id: 'oksskolten',
     navn: 'Oksskolten',
-    vanskelighet: 'Krevende',
-    vanskelighet_en: 'Demanding',
+    vanskelighet: 'Ekstra krevende',
+    vanskelighet_en: 'Very demanding',
     distanse: 'ca. 18 km',
     distanse_en: 'approx. 18 km',
-    tid: 'ca. 7 t',
-    tid_en: 'approx. 7 h',
+    tid: 'ca. 8 t',
+    tid_en: 'approx. 8 h',
     beskrivelse:
       'Nord-Norges høyeste fjell (1916 moh). Vanlig utgangspunkt er Kjennsvasshytta — fra E12 ved Umbukta til Umskaret og ca. 40 km anleggsvei (sommer). Krevende høgfjellstur; bre og ising krever erfaring og utstyr.',
     beskrivelse_en:
       "Northern Norway's highest mountain (1916 m). The usual starting point is Kjennsvasshytta — from the E12 at Umbukta to Umskaret and about 40 km of access road (summer). A demanding high-mountain trip; glacier and ice require experience and equipment.",
     lenke: 'https://ut.no/turforslag/117249/oksskolten-1916-moh-hyest-i-nord-norge',
+    ...KJENNSVASSVEIEN,
   },
   {
     id: 'arestue-umbukta',

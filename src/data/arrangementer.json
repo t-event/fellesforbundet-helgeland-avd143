@@ -1,5 +1,5 @@
 {
-  "oppdatert": "2026-12-22T13:00:01.711Z",
+  "oppdatert": "2026-12-22T19:13:52.374Z",
   "kilde": "fellesforbundet.no — kurs og konferanser (Region Nord + landsdekkende)",
   "kildeUrl": "https://www.fellesforbundet.no/events/",
   "arrangementer": [
@@ -7,6 +7,7 @@
       "tittel": "Konsernkurs (Pilot)",
       "type": "Kurs",
       "dato": "2027-01-25T00:00:00",
+      "sluttdato": "2027-01-26T00:00:00",
       "sted": "Quality Airport Hotel Gardermoen",
       "url": "https://www.fellesforbundet.no/event/konsernkurs-pilot/"
     },
@@ -14,6 +15,7 @@
       "tittel": "Bransjekonferanse Grafisk",
       "type": "Konferanse",
       "dato": "2027-01-26T00:00:00",
+      "sluttdato": "2027-01-27T00:00:00",
       "sted": "Radisson Blu Airport Hotel, Gardermoen",
       "url": "https://www.fellesforbundet.no/event/bransjekonferanse-grafisk-26-27-januar-2027/"
     },
@@ -21,6 +23,7 @@
       "tittel": "Bransjekonferanse Grønn Sektor",
       "type": "Konferanse",
       "dato": "2027-01-27T00:00:00",
+      "sluttdato": "2027-01-28T00:00:00",
       "sted": "Scandic St.Olavs Plass, Oslo",
       "url": "https://www.fellesforbundet.no/event/bransjekonferanse-gronn-sektor-2/"
     },
@@ -28,6 +31,7 @@
       "tittel": "Styrekurs – Ansatterepresentasjon i selskapsstyre",
       "type": "Kurs",
       "dato": "2027-01-27T00:00:00",
+      "sluttdato": "2027-01-29T00:00:00",
       "sted": "Quality Airport Hotel Gardermoen",
       "url": "https://www.fellesforbundet.no/event/styrekurs-ansatterepresentasjon-i-selskapsstyre/"
     },
@@ -35,6 +39,7 @@
       "tittel": "Regional Ungdomskonferansen Nord-Norge",
       "type": "Konferanse",
       "dato": "2027-01-27T00:00:00",
+      "sluttdato": "2027-01-29T00:00:00",
       "sted": "Saltstraumen Hotell",
       "url": "https://www.fellesforbundet.no/event/den-regionale-ungdomskonferansen-nord/"
     },
@@ -42,6 +47,7 @@
       "tittel": "Tillitsvalgt 1 – Region Nord-Norge",
       "type": "Kurs",
       "dato": "2027-02-01T00:00:00",
+      "sluttdato": "2027-02-04T00:00:00",
       "sted": "Thon Hotel Nordlys",
       "url": "https://www.fellesforbundet.no/event/tillitsvalgt-1-region-nord-2/"
     },
@@ -49,6 +55,7 @@
       "tittel": "Tillitsvalgt 4 – alle fylker",
       "type": "Kurs",
       "dato": "2027-02-01T00:00:00",
+      "sluttdato": "2027-02-04T00:00:00",
       "sted": "",
       "url": "https://www.fellesforbundet.no/event/tillitsvalgt-4-alle-fylker-4/"
     },
@@ -56,6 +63,7 @@
       "tittel": "LO havenergi konferanse",
       "type": "Konferanse",
       "dato": "2027-02-02T00:00:00",
+      "sluttdato": "2027-02-03T00:00:00",
       "sted": "Scandic Bergen City",
       "url": "https://www.fellesforbundet.no/event/lo-havenergi-konferanse/"
     },
@@ -63,6 +71,7 @@
       "tittel": "Bransjekonferanse Grossist",
       "type": "Konferanse",
       "dato": "2027-02-04T00:00:00",
+      "sluttdato": "2027-02-05T00:00:00",
       "sted": "Clarion Hotel Oslo Airport, Gardermoen",
       "url": "https://www.fellesforbundet.no/event/bransjekonferanse-grossist/"
     },
@@ -70,6 +79,7 @@
       "tittel": "Workshop for organisasjonsarbeidere",
       "type": "Kurs",
       "dato": "2027-02-11T00:00:00",
+      "sluttdato": "2027-02-12T00:00:00",
       "sted": "",
       "url": "https://www.fellesforbundet.no/event/workshop-for-organisasjonsarbeidere/"
     },
@@ -77,6 +87,7 @@
       "tittel": "Bransjekonferanse Industri",
       "type": "Konferanse",
       "dato": "2027-02-16T00:00:00",
+      "sluttdato": "2027-02-18T00:00:00",
       "sted": "Quality Airport Hotel Gardermoen",
       "url": "https://www.fellesforbundet.no/event/bransjekonferanse-industri-2/"
     },
@@ -84,6 +95,7 @@
       "tittel": "Konsernkonferanse for Havbruk",
       "type": "Konferanse",
       "dato": "2027-02-16T00:00:00",
+      "sluttdato": "2027-02-18T00:00:00",
       "sted": "Radisson Hotel & Conference Centre Oslo Airport (Radisson RED)",
       "url": "https://www.fellesforbundet.no/event/konsernkonferanse-for-havbruk/"
     }

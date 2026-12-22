@@ -3,20 +3,20 @@ import Layout from '../layouts/Layout.astro';
 import Bilde from '../components/Bilde.astro';
 import CircleMotif from '../components/CircleMotif.astro';
 import Icon from '../components/Icon.astro';
-import { FF_LENKER, KONTAKT } from '../config.ts';
+import { FF_LENKER, MEDLEMSTALL } from '../config.ts';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 const fordeler = [
   { ikon: 'coins', tittel: 'Riktig lønn',       tittel_en: 'Fair pay',         body: 'Tariffavtalen sikrer minstelønn, tillegg og årlige lønnsoppgjør.', body_en: 'The collective agreement secures minimum pay, supplements and annual wage settlements.' },
   { ikon: 'scale', tittel: 'Trygghet på jobb',  tittel_en: 'Security at work',  body: 'Råd og støtte ved oppsigelse, permittering og konflikt — med apparatet i ryggen.', body_en: 'Advice and backing with dismissal, layoffs and conflict — with the union behind you.' },
-  { ikon: 'shield-check', tittel: 'Forsikring',        tittel_en: 'Insurance',        body: 'Kollektiv innboforsikring og gunstige medlemsforsikringer inkludert.', body_en: 'Collective home contents insurance and favourable member insurance included.' },
+  { ikon: 'shield-check', tittel: 'Forsikring',        tittel_en: 'Insurance',        body: 'Med i kontingenten: innboforsikring, grunnforsikring og fritidsulykkesforsikring. Advokatforsikring får du automatisk. Den er gratis i to måneder og koster deretter ekstra, men du kan reservere deg i de to månedene.', body_en: 'Included in the fee: home contents, basic life and leisure accident insurance. Legal insurance is added automatically. It is free for two months and then costs extra, but you can opt out during those two months.' },
   { ikon: 'graduation-cap', tittel: 'Kurs & utvikling',  tittel_en: 'Courses & growth', body: 'Faglig påfyll og skolering — for både medlemmer og tillitsvalgte.', body_en: 'Professional development and training — for members and shop stewards alike.' },
   { ikon: 'mountain', tittel: 'Medlemstilbud',     tittel_en: 'Member offers',    body: 'Rabatter, ferieboliger og leie av forbundets fjellhytter.', body_en: 'Discounts, holiday homes and rental of the union\'s mountain cabins.' },
   { ikon: 'megaphone', tittel: 'Innflytelse',       tittel_en: 'Influence',        body: 'Vær med å bestemme over egen arbeidshverdag og lokalsamfunn.', body_en: 'Help shape your own working life and local community.' },
 ];
 
 const steg = [
-  { n: '1', tittel: 'Fyll ut skjema',  tittel_en: 'Fill in the form',  body: 'Oppgi navn, arbeidsgiver og kontaktinfo. Tar under fem minutter.', body_en: 'Enter your name, employer and contact details. Takes under five minutes.' },
+  { n: '1', tittel: 'Fyll ut skjema',  tittel_en: 'Fill in the form',  body: 'Ha fødselsnummer, adresse og stillingstittel klart. Du blir også spurt om arbeidsgiver og månedslønn. Skjemaet ligger på Fellesforbundets Min side og har egne valg for lærlinger, studenter og elever.', body_en: 'Have your national identity number, address and job title ready. You are also asked about your employer and monthly pay. The form is on Fellesforbundet\'s My page and has separate options for apprentices, students and pupils.' },
   { n: '2', tittel: 'Vi tar kontakt',  tittel_en: 'We get in touch',   body: 'Avdelingen hjelper deg med riktig avtaleområde og tariffavtale.', body_en: 'The branch helps you with the right agreement area and collective agreement.' },
   { n: '3', tittel: 'Du er medlem',    tittel_en: 'You\'re a member',  body: 'Du får medlemskort, tilgang til Min side og alle fordeler.', body_en: 'You get a membership card, access to My page and all benefits.' },
 ];
@@ -39,13 +39,13 @@ const steg = [
           <span class="hero-pill" data-en="Membership">Medlemskap</span>
           <h1 class="h1" style="margin-top:18px;" data-en="Join Fellesforbundet">Bli medlem i Fellesforbundet</h1>
           <p class="lead" style="max-width:52ch; margin-top:20px;"
-             data-en="Over 180,000 members stand together for fair pay and a secure working life. Membership costs 1.6% of your gross salary in branch 143 — and gives you far more in return.">
-            Over 180 000 medlemmer står sammen for skikkelig lønn og et trygt arbeidsliv. Medlemskapet
+             data-en={`Over ${MEDLEMSTALL.en} members stand together for fair pay and a secure working life. Membership costs 1.6% of your gross salary in branch 143 — and gives you far more in return.`}>
+            Over {MEDLEMSTALL.nb} medlemmer står sammen for skikkelig lønn og et trygt arbeidsliv. Medlemskapet
             koster 1,6 % av bruttolønna i avd. 143 — og gir deg langt mer igjen.
           </p>
           <div class="hero-actions" style="margin-top:26px;">
-            <a href={FF_LENKER.medlemskap} target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-en="Become a member now ↗">Bli medlem nå ↗</a>
-            <a href={`${base}/kontakt`} class="btn btn-ghost" data-en="Contact the branch">Kontakt avdelingen</a>
+            <a href={FF_LENKER.innmelding} target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-en="Become a member now ↗">Bli medlem nå ↗</a>
+            <a href={`${base}/kontakt/`} class="btn btn-ghost" data-en="Contact the branch">Kontakt avdelingen</a>
           </div>
         </div>
         <div class="hero-img">
@@ -70,6 +70,10 @@ const steg = [
           </div>
         ))}
       </div>
+      <p class="muted" style="font-size:14.5px; line-height:1.6; margin-top:20px;">
+        <span data-en="Some of the insurance does not apply to school pupils and students.">Noen av forsikringene gjelder ikke for elever og studenter.</span>
+        {' '}<a href={FF_LENKER.fordeler} target="_blank" rel="noopener noreferrer" class="btn-link" data-en="See benefits, terms and prices at Fellesforbundet ↗">Se fordeler, vilkår og priser hos Fellesforbundet ↗</a>
+      </p>
     </div>
 
     <!-- KONTINGENT -->
@@ -89,6 +93,11 @@ const steg = [
              data-en="There is also a reduced minimum fee if you are not working (on benefits or pension). The rates are set each year — see the current figures at Fellesforbundet.">
             Det finnes også en redusert minstekontingent hvis du ikke er i arbeid (på stønad eller
             pensjon). Satsene fastsettes årlig — se gjeldende beløp hos Fellesforbundet.
+          </p>
+          <p class="muted" style="font-size:15px; line-height:1.7; margin-top:14px;"
+             data-en="You get a tax deduction for the union fee, up to an annual limit. If your workplace has a collective agreement, you may also be entitled to an AFP early retirement pension.">
+            Du får skattefradrag for fagforeningskontingenten, opp til en årlig grense. Har arbeidsplassen
+            tariffavtale, kan du også ha rett til avtalefestet pensjon (AFP).
           </p>
           <a href={FF_LENKER.kontingent} target="_blank" rel="noopener noreferrer" class="btn-link" style="display:inline-block; margin-top:16px;" data-en="What does membership cost? ↗">Hva koster medlemskapet? ↗</a>
         </div>
@@ -121,7 +130,7 @@ const steg = [
             Meld deg inn via Fellesforbundet, eller kontakt avdelingen hvis du lurer på noe.
           </p>
         </div>
-        <a href={FF_LENKER.medlemskap} target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-en="Become a member ↗">Bli medlem ↗</a>
+        <a href={FF_LENKER.innmelding} target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-en="Become a member ↗">Bli medlem ↗</a>
       </div>
     </div>
 

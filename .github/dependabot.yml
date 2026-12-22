@@ -1,6 +1,8 @@
 version: 2
 updates:
-  # npm-avhengigheter — ukentlig, samlet i én PR for å redusere støy
+  # npm-avhengigheter — ukentlig, samlet i én PR for å redusere støy.
+  # Uten applies-to gjelder en gruppe bare vanlige oppdateringer, så
+  # sikkerhetsoppdateringene trenger sin egen gruppe for å bli samlet.
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
@@ -10,10 +12,18 @@ updates:
       npm-avhengigheter:
         patterns:
           - "*"
+      npm-sikkerhet:
+        applies-to: security-updates
+        patterns:
+          - "*"
     ignore:
-      # Astro 7 er en brytende major (bygget feiler med «Astro is not defined»).
-      # Hold på 6.x til migreringen tas bevisst og testes. Se ffh-tech-notes.
+      # Nye hovedversjoner (Astro 8, TypeScript 6 osv.) tas manuelt og testes:
+      # de kan endre både bygget og hvordan sida ser ut, og ville ellers
+      # blokkert resten av den samlede PR-en. Se ERFARINGER.md om Astro 7.
+      # Regelen gjelder ikke sikkerhetsoppdateringer.
       - dependency-name: "astro"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
 
   # GitHub Actions (checkout, setup-node m.fl.) — hold oppdatert, samlet i én PR

@@ -1,5 +1,11 @@
 ---
 import { UMBUKTA, YR_URL, VEGVESEN_KAMERA_URL } from '../config.ts';
+
+const VEIMELDING_URL = 'https://www.vegvesen.no/trafikk';
+const MET_URL = 'https://www.met.no/';
+const CC_BY_URL = 'https://creativecommons.org/licenses/by/4.0/deed.no';
+const NLOD_URL = 'https://data.norge.no/nlod/no/2.0';
+const KAMERADATA_URL = 'https://dataut.vegvesen.no/dataset/webkamera';
 ---
 
 <div class="grid grid-2" style="align-items:stretch;">
@@ -35,7 +41,7 @@ import { UMBUKTA, YR_URL, VEGVESEN_KAMERA_URL } from '../config.ts';
           </svg>
           <span id="weather-vind">–</span>
         </div>
-        <div class="u"><span id="weather-vindretning" style="font-size:11px; opacity:0.7;"></span> m/s</div>
+        <div class="u"><span id="weather-vindretning" style="font-size:11px;"></span> m/s</div>
       </div>
       <div class="weather-stat">
         <div class="k" data-en="Precip.">Nedbør</div>
@@ -52,25 +58,50 @@ import { UMBUKTA, YR_URL, VEGVESEN_KAMERA_URL } from '../config.ts';
     <div class="weather-days" id="weather-days"></div>
   </div>
 
-  <!-- Webkamera fra Statens vegvesen -->
+  <!-- Webkamera fra Statens vegvesen. Bildet har sitt eget klokkeslett øverst,
+       så det beskjæres ikke, og merket ligger nederst. -->
   <div class="webcam">
     <div class="frame">
       <img
         id="webcam-img"
-        src={`${VEGVESEN_KAMERA_URL}?t=${Date.now()}`}
+        src={VEGVESEN_KAMERA_URL}
         alt="Webkamera E12 ved Umbukta (Statens vegvesen)"
-        style="width:100%; height:100%; object-fit:cover;"
+        data-en-alt="Webcam on the E12 at Umbukta (Norwegian Public Roads Administration)"
+        width="800"
+        height="600"
         loading="lazy"
       />
-      <span class="live" title="Oppdateres hvert 5. min" data-en-title="Updated every 5 minutes" data-en="LIVE">DIREKTE</span>
+      <span class="live" id="webcam-live" hidden title="Oppdateres hvert 5. min" data-en-title="Updated every 5 minutes" data-en="LIVE">DIREKTE</span>
+      <p class="feil" id="webcam-feil" hidden
+         data-en={`The camera image is not available right now. <a href="${VEIMELDING_URL}" target="_blank" rel="noopener noreferrer">See road conditions from the Norwegian Public Roads Administration</a>.`}>
+        Kamerabildet er ikke tilgjengelig akkurat nå. <a href={VEIMELDING_URL} target="_blank" rel="noopener noreferrer">Se veimeldinger fra Statens vegvesen</a>.
+      </p>
     </div>
     <div class="meta">
       <span style="font-size:14px; font-weight:600;" data-en="E12 — Umbukta (Norwegian Public Roads Administration)">E12 — Umbukta (Statens vegvesen)</span>
-      <span class="muted" style="font-size:13px;" id="webcam-tid">–</span>
+      <span class="muted" style="font-size:13px; white-space:nowrap;" id="webcam-tid">–</span>
     </div>
   </div>
 
 </div>
+
+<!-- Kreditering som lisensene krever (CC BY 4.0 for værdata, NLOD for kameraet) -->
+<p class="muted kilder"
+   data-en={`Weather data from <a href="${MET_URL}" target="_blank" rel="noopener noreferrer">MET Norway</a> (<a href="${CC_BY_URL}" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>), adapted by us. Webcam: Contains data under the <a href="${NLOD_URL}" target="_blank" rel="noopener noreferrer">Norwegian Licence for Open Government Data (NLOD)</a> distributed by the <a href="${KAMERADATA_URL}" target="_blank" rel="noopener noreferrer">Norwegian Public Roads Administration</a>.`}>
+  Værdata fra <a href={MET_URL} target="_blank" rel="noopener noreferrer">Meteorologisk institutt</a> (<a href={CC_BY_URL} target="_blank" rel="noopener noreferrer">CC BY 4.0</a>), bearbeidet av oss. Webkamera: Inneholder data under <a href={NLOD_URL} target="_blank" rel="noopener noreferrer">Norsk lisens for offentlige data (NLOD)</a> tilgjengeliggjort av <a href={KAMERADATA_URL} target="_blank" rel="noopener noreferrer">Statens vegvesen</a>.
+</p>
+
+<style>
+  .webcam .frame { display: flex; align-items: center; background: var(--morkbla); }
+  .webcam .frame img { display: block; height: auto; object-fit: contain; }
+  .webcam .live { top: auto; bottom: 14px; }
+  .webcam .live[hidden] { display: none; }
+  .webcam .meta { gap: 12px; }
+  .webcam .feil { position: absolute; inset: 0; margin: auto; height: fit-content; padding: 20px; text-align: center; font-size: 15px; line-height: 1.6; color: #fff; }
+  .webcam .feil :global(a) { color: #fff; text-decoration: underline; }
+  .kilder { font-size: 12.5px; line-height: 1.6; margin-top: 12px; }
+  .kilder :global(a) { color: inherit; text-decoration: underline; }
+</style>
 
 <script define:vars={{ LAT: UMBUKTA.lat, LON: UMBUKTA.lon, KAMERA_URL: VEGVESEN_KAMERA_URL }}>
 // Dette er et define:vars-skript og kan ikke importere. Hjelperne ligger på
@@ -79,8 +110,17 @@ import { UMBUKTA, YR_URL, VEGVESEN_KAMERA_URL } from '../config.ts';
 const oversett = (no, en, v) => window.ffhI18n ? window.ffhI18n.oversett(no, en, v) : no;
 const locale   = () => window.ffhI18n ? window.ffhI18n.locale() : 'nb-NO';
 
+// MET oppgir tid i UTC. Dager og klokkeslett i varselet er alltid norske, uansett
+// hvor den besøkende er. Svensk locale gir formatet ÅÅÅÅ-MM-DD og ren time.
+const SONE = 'Europe/Oslo';
+const norskDato = (date) => date.toLocaleDateString('sv-SE', { timeZone: SONE });
+const norskTime = (date) => Number(date.toLocaleTimeString('sv-SE', { timeZone: SONE, hour: '2-digit' }));
+
 // Ukedagsnavn hentes fra Intl, ikke fra egne tabeller — da stemmer de på alle språk.
-const ukedag = (date) => date.toLocaleDateString(locale(), { weekday: 'short' }).replace('.', '');
+const ukedag = (date) => date.toLocaleDateString(locale(), { weekday: 'short', timeZone: SONE }).replace('.', '');
+
+// Nedbør med maks én desimal, «–» når MET ikke oppgir noe.
+const mm = (n) => n == null ? '–' : n.toLocaleString(locale(), { maximumFractionDigits: 1 });
 
 // Inline-SVG værsymboler (vendrede Lucide-ikoner) — erstatter emoji som
 // rendres ulikt per OS. Fargen arves via currentColor.
@@ -195,94 +235,141 @@ function toCompass(deg) {
   return oversett(COMPASS[i], COMPASS_EN[i]);
 }
 
-async function fetchWeather() {
+// De fem neste dagene. Dagen i dag er ikke med: været nå står allerede over,
+// og nedbøren ville bare gjeldt resten av døgnet.
+function femDager(ts, now) {
+  const dager = {};
+  let dekketTil = 0;
+  for (const t of ts) {
+    const start = new Date(t.time);
+    const dato = norskDato(start);
+    if (dato <= norskDato(now)) continue;
+    const dag = dager[dato] ??= { avstand: 24, nedbor: null };
+
+    // Symbol og temperatur fra tidspunktet nærmest kl. 12.
+    const avstand = Math.abs(norskTime(start) - 12);
+    if (avstand < dag.avstand) Object.assign(dag, { avstand, date: start, data: t.data });
+
+    // Nedbør summeres over hele døgnet: time for time så lenge MET har det,
+    // deretter seks timer om gangen, uten å telle samme time to ganger.
+    const timer = t.data.next_1_hours ? 1 : 6;
+    const mengde = t.data[`next_${timer}_hours`]?.details?.precipitation_amount;
+    if (mengde == null || start.getTime() < dekketTil) continue;
+    dag.nedbor = (dag.nedbor ?? 0) + mengde;
+    dekketTil = start.getTime() + timer * 3600 * 1000;
+  }
+  return Object.values(dager).slice(0, 5);
+}
+
+// Hentes én gang per sidevisning — MET ber om at samme kall ikke gjentas.
+// Språkbytte tegner bare opp det samme svaret på nytt.
+let tidsserie = null;
+let vaerFeilet = false;
+
+async function hentVaer() {
   try {
+    // MET krever maks fire desimaler i koordinatene.
     const res = await fetch(
-      `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${LAT}&lon=${LON}`
+      `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${LAT.toFixed(4)}&lon=${LON.toFixed(4)}`
     );
     if (!res.ok) throw new Error('MET API feil');
-    const data = await res.json();
-    const ts = data?.properties?.timeseries ?? [];
-    if (!ts.length) return;
-
-    const now = new Date();
-    let nearest = ts[0];
-    for (const t of ts) {
-      if (new Date(t.time) <= now) nearest = t;
-      else break;
-    }
-    const d    = nearest?.data;
-    const inst = d?.instant?.details;
-
-    const temp = inst?.air_temperature;
-    document.getElementById('weather-temp').textContent =
-      temp != null ? `${Math.round(temp)}°` : '–';
-
-    const windSpeed = inst?.wind_speed;
-    const windDir   = inst?.wind_from_direction;
-    document.getElementById('weather-vind').textContent =
-      windSpeed != null ? String(Math.round(windSpeed)) : '–';
-
-    if (windDir != null) {
-      // Pilen peker dit vinden blåser (FROM + 180°)
-      document.getElementById('weather-vindpil').style.transform = `rotate(${windDir + 180}deg)`;
-      document.getElementById('weather-vindretning').textContent = toCompass(windDir) + ' ';
-    }
-
-    document.getElementById('weather-nedbor').textContent =
-      d?.next_1_hours?.details?.precipitation_amount != null
-        ? String(d.next_1_hours.details.precipitation_amount) : '0';
-    document.getElementById('weather-trykk').textContent =
-      inst?.air_pressure_at_sea_level != null
-        ? String(Math.round(inst.air_pressure_at_sea_level)) : '–';
-
-    const sym = d?.next_1_hours?.summary?.symbol_code ?? d?.next_6_hours?.summary?.symbol_code;
-    document.getElementById('weather-icon').innerHTML = wxSvg(iconName(sym), 44);
-    document.getElementById('weather-cond').textContent = sym ? symbolLabel(sym) : '–';
-    document.getElementById('weather-dato').textContent =
-      now.toLocaleDateString(locale(), { weekday:'long', hour:'2-digit', minute:'2-digit' });
-
-    // 5-dagers prognose — finn oppføring nærmest kl. 12 UTC for hver fremtidig dato
-    const dagMap = {};
-    for (const t of ts) {
-      const d2 = new Date(t.time);
-      if (d2 <= now) continue;
-      const key = d2.toISOString().split('T')[0];
-      const utcH = d2.getUTCHours();
-      if (!dagMap[key]) {
-        dagMap[key] = { date: d2, data: t.data, dist: Math.abs(utcH - 12) };
-      } else if (Math.abs(utcH - 12) < dagMap[key].dist) {
-        dagMap[key] = { date: d2, data: t.data, dist: Math.abs(utcH - 12) };
-      }
-    }
-    const dager5 = Object.values(dagMap).slice(0, 5);
-    document.getElementById('weather-days').innerHTML = dager5.map(({ date, data }) => {
-      const t2    = data?.instant?.details?.air_temperature;
-      const prec  = data?.next_6_hours?.details?.precipitation_amount ?? 0;
-      const sym2  = data?.next_6_hours?.summary?.symbol_code ?? data?.next_1_hours?.summary?.symbol_code;
-      return `<div class="weather-day">
-        <div class="wd-dag">${ukedag(date)}</div>
-        <div class="wd-ic" aria-hidden="true">${wxSvg(iconName(sym2), 26)}</div>
-        <div class="wd-temp">${t2 != null ? Math.round(t2) + '°' : '–'}</div>
-        <div class="wd-prec">${prec > 0 ? prec + ' mm' : ''}</div>
-      </div>`;
-    }).join('');
+    const ts = (await res.json())?.properties?.timeseries ?? [];
+    if (!ts.length) throw new Error('Tomt svar fra MET');
+    tidsserie = ts;
   } catch {
+    vaerFeilet = true;
+  }
+  tegnVaer();
+}
+
+function tegnVaer() {
+  if (vaerFeilet) {
     document.getElementById('weather-dato').textContent = oversett('Vær ikke tilgjengelig', 'Weather unavailable');
   }
+  if (!tidsserie) return;
+  const ts = tidsserie;
+  const now = new Date();
+  let nearest = ts[0];
+  for (const t of ts) {
+    if (new Date(t.time) <= now) nearest = t;
+    else break;
+  }
+  const d    = nearest?.data;
+  const inst = d?.instant?.details;
+
+  const temp = inst?.air_temperature;
+  document.getElementById('weather-temp').textContent =
+    temp != null ? `${Math.round(temp)}°` : '–';
+
+  const windSpeed = inst?.wind_speed;
+  const windDir   = inst?.wind_from_direction;
+  document.getElementById('weather-vind').textContent =
+    windSpeed != null ? String(Math.round(windSpeed)) : '–';
+
+  if (windDir != null) {
+    // Pilen peker dit vinden blåser (FROM + 180°)
+    document.getElementById('weather-vindpil').style.transform = `rotate(${windDir + 180}deg)`;
+    document.getElementById('weather-vindretning').textContent = toCompass(windDir) + ' ';
+  }
+
+  document.getElementById('weather-nedbor').textContent = mm(d?.next_1_hours?.details?.precipitation_amount);
+  document.getElementById('weather-trykk').textContent =
+    inst?.air_pressure_at_sea_level != null
+      ? String(Math.round(inst.air_pressure_at_sea_level)) : '–';
+
+  const sym = d?.next_1_hours?.summary?.symbol_code ?? d?.next_6_hours?.summary?.symbol_code;
+  document.getElementById('weather-icon').innerHTML = wxSvg(iconName(sym), 44);
+  document.getElementById('weather-cond').textContent = sym ? symbolLabel(sym) : '–';
+  document.getElementById('weather-dato').textContent =
+    now.toLocaleDateString(locale(), { weekday:'long', hour:'2-digit', minute:'2-digit' });
+
+  document.getElementById('weather-days').innerHTML = femDager(ts, now).map(({ date, data, nedbor }) => {
+    const t2   = data?.instant?.details?.air_temperature;
+    const sym2 = data?.next_6_hours?.summary?.symbol_code ?? data?.next_1_hours?.summary?.symbol_code;
+    return `<div class="weather-day">
+      <div class="wd-dag">${ukedag(date)}</div>
+      <div class="wd-ic" aria-hidden="true">${wxSvg(iconName(sym2), 26)}</div>
+      <div class="wd-temp">${t2 != null ? Math.round(t2) + '°' : '–'}</div>
+      <div class="wd-prec">${nedbor === 0 ? '' : mm(nedbor) + ' mm'}</div>
+    </div>`;
+  }).join('');
 }
 
+// ── Webkamera ──
+// Klokkeslettet er når bildet ble hentet, og settes først når det faktisk er
+// lastet. Når det ble tatt, står i selve bildet.
+const kamera = document.getElementById('webcam-img');
+const FEM_MIN = 5 * 60 * 1000;
+let kameraSpurt = 0;
+let kameraHentet = null;
+
+function visKamera(ok) {
+  kameraHentet = ok ? new Date() : null;
+  kamera.style.visibility = ok ? '' : 'hidden';
+  document.getElementById('webcam-live').hidden = !ok;
+  document.getElementById('webcam-feil').hidden = ok;
+  tegnKameratid();
+}
+function tegnKameratid() {
+  document.getElementById('webcam-tid').textContent = kameraHentet
+    ? `${oversett('Hentet kl.', 'Fetched at')} ${kameraHentet.toLocaleTimeString(locale(), { hour:'2-digit', minute:'2-digit' })}`
+    : '–';
+}
+// Kalles hvert minutt, men henter bare når det er fem minutter siden sist.
+// Henter ikke i skjulte faner — da tas det igjen når fanen vises.
 function oppdaterKamera() {
-  const img = document.getElementById('webcam-img');
-  const tid = document.getElementById('webcam-tid');
-  if (img) img.src = `${KAMERA_URL}?t=${Date.now()}`;
-  if (tid) tid.textContent = `${oversett('Oppdatert', 'Updated')} ${new Date().toLocaleTimeString(locale(), { hour:'2-digit', minute:'2-digit' })}`;
+  if (document.hidden || Date.now() - kameraSpurt < FEM_MIN - 1000) return;
+  kameraSpurt = Date.now();
+  kamera.src = `${KAMERA_URL}?t=${kameraSpurt}`;
 }
+kamera.addEventListener('load', () => visKamera(true));
+kamera.addEventListener('error', () => visKamera(false));
 
-fetchWeather();
+hentVaer();
 oppdaterKamera();
-setInterval(oppdaterKamera, 5 * 60 * 1000);
+setInterval(oppdaterKamera, 60 * 1000);
+document.addEventListener('visibilitychange', oppdaterKamera);
 
-// Oppdater værtekst og kameratid ved språkbytte
-document.addEventListener('sprakendret', () => { fetchWeather(); oppdaterKamera(); });
+// Værtekst og kameratid er satt av JS og må tegnes på nytt ved språkbytte.
+document.addEventListener('sprakendret', () => { tegnVaer(); tegnKameratid(); });
 </script>

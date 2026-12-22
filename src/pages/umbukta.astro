@@ -89,12 +89,24 @@ const faq = [
     svar_en: 'The cabin does not have its own EV charger, but there is an EV charger at Umbukta mountain lodge about 300 m away. The cabin has no bus/train access or wheelchair-accessible facilities.'
   },
 ];
+
+// Snarveier under toppbildet. Tekstene er de samme som i overskriftene.
+const snarveier = [
+  { til: 'bilder',        tekst: 'Bildegalleri',         tekst_en: 'Photo gallery' },
+  { til: 'fasiliteter',   tekst: 'Fasiliteter',          tekst_en: 'Facilities' },
+  { til: 'priser',        tekst: 'Priser',               tekst_en: 'Prices' },
+  { til: 'ledige-datoer', tekst: 'Ledige datoer',        tekst_en: 'Availability' },
+  { til: 'beliggenhet',   tekst: 'Beliggenhet',          tekst_en: 'Location' },
+  { til: 'vaer',          tekst: 'Vær & webkamera',      tekst_en: 'Weather & webcam' },
+  { til: 'husregler',     tekst: 'Husregler',            tekst_en: 'House rules' },
+  { til: 'sporsmal',      tekst: 'Ofte stilte spørsmål', tekst_en: 'Frequently asked questions' },
+];
 ---
 
 <Layout
   title="Hytte i Umbukta — leie fjellhytte ved Rana"
   titleEn="Umbukta cabin — Rent a mountain cabin near Rana | Fellesforbundet Helgeland"
-  description="Lei hytta i Umbukta ved Mo i Rana. Inntil 12 sengeplasser, fullt utstyrt. Se ledige datoer og book her. Kun for LO-medlemmer, fra 700 kr/døgn."
+  description={`Lei hytta i Umbukta ved Mo i Rana. Inntil 12 sengeplasser, fullt utstyrt. Se ledige datoer og book her. Kun for LO-medlemmer, fra ${PRISER.FFH} kr/døgn.`}
   ogImage="/images/og/og-hytter.jpg"
   ogImageAlt="Hytta i Umbukta — mørkbeiset tømmerhytte med terrasse i fjellet"
   ogType="website"
@@ -117,7 +129,7 @@ const faq = [
       "addressRegion": "Rana",
       "addressCountry": "NO"
     },
-    "priceRange": "700–1200 NOK/natt",
+    "priceRange": `${PRISER.FFH}–${PRISER.ANNET_LO} NOK/natt`,
     "amenityFeature": [
       { "@type": "LocationFeatureSpecification", "name": "Innlagt strøm", "value": true },
       { "@type": "LocationFeatureSpecification", "name": "Innlagt vann", "value": true },
@@ -127,8 +139,8 @@ const faq = [
     "telephone": "+47" + KONTAKT.telefon,
     "owner": {
       "@type": "Organization",
-      "name": "Fellesforbundet Helgeland avd. 143",
-      "url": KONTAKT.fellesforbundetUrl
+      "@id": `${site}${base}/#organisasjon`, // samme som i Layout.astro
+      "name": "Fellesforbundet Helgeland avd. 143"
     }
   })} slot="head" />
 
@@ -160,6 +172,19 @@ const faq = [
   </div>
 
   <div class="container">
+
+    <!-- NØKKELFAKTA OG SNARVEIER -->
+    <ul class="fakta">
+      <li data-en="Up to 12 beds">Inntil 12 sengeplasser</li>
+      <li><span data-en="From">Fra</span> {PRISER.FFH}&nbsp;kr<span data-en="/night">/døgn</span></li>
+      <li data-en="LO members only">Kun for LO-medlemmer</li>
+      <li><span data-en="Check-in">Innsjekk</span> <span data-en="from 16:00">fra kl. 16:00</span></li>
+      <li><span data-en="Check-out">Utsjekk</span> <span data-en="by 12:00">innen kl. 12:00</span></li>
+      <li data-en="Dogs allowed">Hunder tillatt</li>
+    </ul>
+    <nav class="snarveier" aria-label="Innhold på siden" data-en-aria="On this page">
+      {snarveier.map(l => <a href={`#${l.til}`} data-en={l.tekst_en}>{l.tekst}</a>)}
+    </nav>
 
     <!-- OM HYTTA -->
     <div class="section grid grid-2" style="align-items:center; gap:clamp(32px,5vw,56px);">
@@ -196,25 +221,21 @@ const faq = [
     </div>
 
     <!-- BILDEGALLERI (hovedbilde + miniatyrer) -->
-    <div class="section" style="padding-top:0;">
+    <div id="bilder" class="section" style="padding-top:0;">
       <h2 class="h2" style="font-size:clamp(22px,2.8vw,32px); margin-bottom:22px;" data-i18n="umbukta_gallery_title">
         Bildegalleri
       </h2>
       <div class="gallery-hero">
         <div class="gallery-main-wrap">
           <button class="gallery-main" id="gallery-main" aria-label="Forstørr hovedbilde" data-en-aria="Enlarge main image">
-            <picture>
-              <source id="gallery-main-webp" type="image/webp"
-                      srcset={`${base}/images/opt/umbukta/${bilder[0].src.replace(/\.jpe?g$/i, '')}-1400.webp`} />
-              <img
-                id="gallery-main-img"
-                src={`${base}/images/umbukta/${bilder[0].src}`}
-                alt={bilder[0].alt}
-                width="1200"
-                height="750"
-                loading="lazy"
-              />
-            </picture>
+            {/* .container har 16 px padding under 600 px, så 32–64 på nettbrett (se global.css). */}
+            <Bilde
+              sti={`umbukta/${bilder[0].src}`}
+              alt={bilder[0].alt}
+              bredde={1600}
+              hoyde={1200}
+              sizes="(max-width: 600px) calc(100vw - 32px), (max-width: 1180px) calc(100vw - 64px), 1132px"
+            />
           </button>
           <button class="gallery-nav prev" id="gallery-prev" aria-label="Forrige bilde" data-en-aria="Previous image">‹</button>
           <button class="gallery-nav next" id="gallery-next" aria-label="Neste bilde" data-en-aria="Next image">›</button>
@@ -224,8 +245,6 @@ const faq = [
             <button
               class={`thumb${i === 0 ? ' active' : ''}`}
               aria-label={`Vis bilde: ${b.alt}`}
-              data-src={`${base}/images/umbukta/${b.src}`}
-              data-webp={`${base}/images/opt/umbukta/${b.src.replace(/\.jpe?g$/i, '')}-1400.webp`}
               data-alt={b.alt}
               data-alt-en={b.alt_en}
             >
@@ -242,17 +261,46 @@ const faq = [
       </div>
     </div>
 
-    <!-- LIGHTBOX -->
-    <div id="lightbox" role="dialog" aria-modal="true" aria-label="Bildevisning" data-en-aria="Image viewer" style="display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,0.92); align-items:center; justify-content:center; padding:20px;">
-      <button id="lb-prev" aria-label="Forrige bilde" data-en-aria="Previous image" style="position:absolute; left:16px; top:50%; transform:translateY(-50%); background:rgba(255,255,255,0.12); border:none; color:#fff; font-size:28px; width:48px; height:48px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center;">‹</button>
-      <button id="lb-next" aria-label="Neste bilde" data-en-aria="Next image" style="position:absolute; right:16px; top:50%; transform:translateY(-50%); background:rgba(255,255,255,0.12); border:none; color:#fff; font-size:28px; width:48px; height:48px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center;">›</button>
-      <button id="lb-close" aria-label="Lukk" data-en-aria="Close" style="position:absolute; top:16px; right:16px; background:rgba(255,255,255,0.12); border:none; color:#fff; font-size:22px; width:44px; height:44px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center;">✕</button>
-      <img id="lb-img" src="" alt="" style="max-width:min(90vw,1200px); max-height:85vh; object-fit:contain; border-radius:4px; display:block;" />
-      <p id="lb-caption" style="position:absolute; bottom:20px; left:50%; transform:translateX(-50%); color:#ccc; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:80vw;"></p>
+    <!-- LIGHTBOX — <dialog> flytter fokus inn, holder siden bak utilgjengelig
+         og setter fokus tilbake når den lukkes. -->
+    <dialog id="lightbox" class="lightbox" aria-label="Bildevisning" data-en-aria="Image viewer">
+      <button id="lb-close" class="lb-knapp lb-lukk" aria-label="Lukk" data-en-aria="Close">✕</button>
+      <button id="lb-prev" class="lb-knapp lb-forrige" aria-label="Forrige bilde" data-en-aria="Previous image">‹</button>
+      <button id="lb-next" class="lb-knapp lb-neste" aria-label="Neste bilde" data-en-aria="Next image">›</button>
+      {/* Høyden er begrenset til 85vh, altså 113vh bredde for et 4:3-bilde. */}
+      <picture>
+        <source type="image/webp" sizes="min(90vw, 113vh, 1200px)" />
+        <img id="lb-img" alt="" />
+      </picture>
+      <p id="lb-caption" class="lb-tekst"></p>
+    </dialog>
+
+    <!-- FASILITETER -->
+    <div id="fasiliteter" class="facilities" style="margin-top:0; margin-bottom:clamp(44px,6vw,64px);">
+      <h2 class="h2" style="font-size:clamp(22px,2.8vw,32px);" data-i18n="umbukta_facilities_title">
+        Fasiliteter
+      </h2>
+      <div class="grid facility-grid">
+        {fasiliteter.map(f => (
+          <div class="facility">
+            <span class="facility-ic" aria-hidden="true"><Icon name={f.ikon} size={22} /></span>
+            <div>
+              <b data-en={f.tittel_en}>{f.tittel}</b>
+              <span data-en={f.beskrivelse_en}>{f.beskrivelse}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div class="alert alert-warn" style="margin-top:22px; padding:14px 16px;">
+        <span class="ic">!</span>
+        <div style="font-size:14.5px; line-height:1.6;" data-en="<strong>Bring yourself:</strong> Bed linen and sheets, towels, toilet paper, a dish towel and other consumables.">
+          <strong>Ta med selv:</strong> Sengetøy og laken, håndklær, toalettpapir, kjøkkenhåndkle og andre forbruksvarer.
+        </div>
+      </div>
     </div>
 
     <!-- PRISER -->
-    <div class="section" style="padding-top:0;">
+    <div id="priser" class="section" style="padding-top:0;">
       <h2 class="h2" style="font-size:clamp(22px,2.8vw,32px); margin-bottom:6px;" data-i18n="umbukta_prices_title">
         Priser
       </h2>
@@ -276,10 +324,10 @@ const faq = [
       </div>
       <div class="alert alert-warn" style="margin-top:18px;">
         <span class="ic">!</span>
-        <div style="font-size:14.5px; line-height:1.6;" data-en={`<strong>Cancellation:</strong> Cancelled bookings are not refunded. We recommend travel/cancellation insurance. Contact the office for changes. See all <a href="${base}/vilkar" class="btn-link">rental terms</a>.`}>
+        <div style="font-size:14.5px; line-height:1.6;" data-en={`<strong>Cancellation:</strong> Cancelled bookings are not refunded. We recommend travel/cancellation insurance. Contact the office for changes. See all <a href="${base}/vilkar/" class="btn-link">rental terms</a>.`}>
           <strong>Avbestilling:</strong> Avbestilt leie refunderes ikke.
           Vi anbefaler reise-/avbestillingsforsikring. Kontakt avdelingen ved endringer.
-          Se alle <a href={`${base}/vilkar`} class="btn-link">vilkår for leie</a>.
+          Se alle <a href={`${base}/vilkar/`} class="btn-link">vilkår for leie</a>.
         </div>
       </div>
     </div>
@@ -306,43 +354,19 @@ const faq = [
     <EasterSection />
 
     <!-- ── BRA Å VITE ─────────────────────────────────────────── -->
-    <div class="section section-divider" style="padding-bottom:0;">
+    <div class="section section-divider" style="padding-bottom:clamp(18px,3vw,28px);">
       <span class="eyebrow" data-en="Good to know">Bra å vite</span>
-      <h2 class="h2" style="font-size:clamp(22px,2.8vw,32px); margin-top:6px;" data-en="Facilities, location and house rules">
-        Fasiliteter, beliggenhet og husregler
+      <h2 class="h2" style="font-size:clamp(22px,2.8vw,32px); margin-top:6px;" data-en="Location, weather and house rules">
+        Beliggenhet, vær og husregler
       </h2>
-    </div>
-
-    <!-- FASILITETER -->
-    <div class="facilities" style="margin-bottom:clamp(44px,6vw,64px);">
-      <h2 class="h2" style="font-size:clamp(22px,2.8vw,32px);" data-i18n="umbukta_facilities_title">
-        Fasiliteter
-      </h2>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px;">
-        {fasiliteter.map(f => (
-          <div class="facility">
-            <span class="facility-ic" aria-hidden="true"><Icon name={f.ikon} size={22} /></span>
-            <div>
-              <b data-en={f.tittel_en}>{f.tittel}</b>
-              <span data-en={f.beskrivelse_en}>{f.beskrivelse}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div class="alert alert-warn" style="margin-top:22px; padding:14px 16px;">
-        <span class="ic">!</span>
-        <div style="font-size:14.5px; line-height:1.6;" data-en="<strong>Bring yourself:</strong> Bed linen and sheets, towels, toilet paper, a dish towel and other consumables.">
-          <strong>Ta med selv:</strong> Sengetøy og laken, håndklær, toalettpapir, kjøkkenhåndkle og andre forbruksvarer.
-        </div>
-      </div>
     </div>
 
     <!-- BELIGGENHET -->
-    <div class="section grid grid-2" style="padding-top:0; gap:clamp(24px,4vw,44px); align-items:start;">
+    <div id="beliggenhet" class="section grid grid-2" style="padding-top:0; gap:clamp(24px,4vw,44px); align-items:start;">
       <div style="display:flex; flex-direction:column; gap:16px;">
         <div style="border-radius:4px; overflow:hidden; display:flex; flex-direction:column;">
           <div style="height:320px;">
-            <MapEmbed src={`https://www.google.com/maps?q=${UMBUKTA.lat},${UMBUKTA.lon}&hl=no&z=14&t=k&output=embed`} title="Kart til Umbukta-hytta (Google Maps)" />
+            <MapEmbed src={`https://www.google.com/maps?q=${UMBUKTA.lat},${UMBUKTA.lon}&hl=no&z=14&t=k&output=embed`} title="Kart til Umbukta-hytta (Google Maps)" titleEn="Map to the Umbukta cabin (Google Maps)" />
           </div>
           <div style="padding:12px 16px; background:var(--flate); border-top:1px solid var(--kantlinje); display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
             <b style="font-size:13.5px;" data-en="Umbukta cabin">Hytte i Umbukta</b>
@@ -357,7 +381,7 @@ const faq = [
         <!-- Naustet med båten (eget satellittkart) -->
         <div style="border-radius:4px; overflow:hidden; display:flex; flex-direction:column;">
           <div style="height:320px;">
-            <MapEmbed src={`https://www.google.com/maps?q=${UMBUKTA.naustLat},${UMBUKTA.naustLon}&hl=no&z=16&t=k&output=embed`} title="Kart til naustet med båt (Google Maps)" />
+            <MapEmbed src={`https://www.google.com/maps?q=${UMBUKTA.naustLat},${UMBUKTA.naustLon}&hl=no&z=16&t=k&output=embed`} title="Kart til naustet med båt (Google Maps)" titleEn="Map to the boathouse (Google Maps)" />
           </div>
           <div style="padding:12px 16px; background:var(--flate); border-top:1px solid var(--kantlinje); display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;">
             <b style="font-size:13.5px;" data-en="Boathouse with boat">Naust med båt</b>
@@ -403,9 +427,9 @@ const faq = [
           <div>
             <b style="font-size:15px;" data-en="Hiking in the area">Turtips i området</b>
             <p class="muted" style="font-size:14.5px; margin-top:4px; line-height:1.6;"
-               data-en={`Mountains, lakes and old trails right outside the cabin door — <a href="${base}/turtips" class="btn-link" style="font-size:14.5px;">see hiking tips for Umbukta →</a>`}>
+               data-en={`Mountains, lakes and old trails right outside the cabin door — <a href="${base}/turtips/" class="btn-link" style="font-size:14.5px;">see hiking tips for Umbukta →</a>`}>
               Fjell, vatn og gammel ferdselsvei rett utenfor hyttedøra —
-              <a href={`${base}/turtips`} class="btn-link" style="font-size:14.5px;">se turtips for Umbukta →</a>
+              <a href={`${base}/turtips/`} class="btn-link" style="font-size:14.5px;">se turtips for Umbukta →</a>
             </p>
           </div>
         </div>
@@ -413,7 +437,7 @@ const faq = [
     </div>
 
     <!-- VÆR OG WEBKAMERA -->
-    <div class="section" style="padding-top:0;">
+    <div id="vaer" class="section" style="padding-top:0;">
       <h2 class="h2" style="font-size:clamp(22px,2.8vw,32px); margin-bottom:6px;" data-i18n="umbukta_weather_title">
         Vær &amp; webkamera
       </h2>
@@ -426,7 +450,7 @@ const faq = [
     <!-- HUSREGLER + FAQ -->
     <div class="section grid grid-2" style="padding-top:0; align-items:start; gap:clamp(20px,4vw,36px);">
 
-      <div class="rules" aria-label="Husregler" data-en-aria="House rules">
+      <div id="husregler" class="rules" aria-label="Husregler" data-en-aria="House rules">
         <h2 class="h2" style="font-size:24px;" data-i18n="umbukta_rules_title">
           Husregler &amp; praktisk info
         </h2>
@@ -450,7 +474,7 @@ const faq = [
         </p>
       </div>
 
-      <div>
+      <div id="sporsmal">
         <h2 class="h2" style="font-size:24px; margin-bottom:18px;" data-i18n="umbukta_faq_title">
           Ofte stilte spørsmål
         </h2>
@@ -478,13 +502,13 @@ const faq = [
           </p>
           <p class="muted" style="font-size:13.5px; margin-top:4px;"><span data-en="Open">Åpent</span> {KONTAKT.apningstider}.</p>
         </div>
-        <a href={`${base}/hjelp`} class="btn btn-secondary" data-en="Go to help centre">Gå til hjelpesenter</a>
+        <a href={`${base}/hjelp/`} class="btn btn-secondary" data-en="Go to help centre">Gå til hjelpesenter</a>
       </div>
     </div>
 
   </div>
 
-  <!-- Sticky book-knapp (vises etter at hero er forbi, skjules når booking er synlig) -->
+  <!-- Sticky book-knapp (vises etter at hero er forbi, skjules der den ville ligget i veien) -->
   <a href="#ledige-datoer" id="sticky-book" class="sticky-book btn btn-primary" data-en="Check availability →">
     Sjekk ledige datoer →
   </a>
@@ -495,8 +519,51 @@ const faq = [
 <style>
   @media (max-width: 768px) {
     .section.grid-2 {
-      grid-template-columns: 1fr !important;
+      grid-template-columns: minmax(0, 1fr) !important;
     }
+  }
+
+  /* ── Nøkkelfakta og snarveier ─────────────────────────────── */
+  .fakta {
+    list-style: none;
+    margin: 0;
+    padding: 20px 0 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .snarveier {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    padding: 6px 0;
+    border-top: 1px solid var(--kantlinje);
+    border-bottom: 1px solid var(--kantlinje);
+  }
+  .snarveier a {
+    padding: 9px 0;
+    font-size: 14.5px;
+    color: var(--tekst);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .snarveier a:hover { color: var(--rod); }
+  #bilder, #fasiliteter, #priser, #beliggenhet, #vaer, #husregler, #sporsmal { scroll-margin-top: 20px; }
+  @media (max-width: 600px) {
+    .fakta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-size: 14px; }
+  }
+
+  /* ── Fasiliteter: to smale kolonner på mobil ──────────────── */
+  .facility-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  @media (max-width: 600px) {
+    .facilities { padding: 24px 14px; }
+    .facility-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .facility { flex-direction: column; gap: 8px; padding: 12px; overflow-wrap: anywhere; }
+    .facility-ic { width: 34px; height: 34px; }
+    .facility b { font-size: 14.5px; }
+    .facility div span { font-size: 13px; }
   }
 
   /* ── Galleri: hovedbilde + miniatyrer ─────────────────────── */
@@ -578,6 +645,64 @@ const faq = [
   .thumb:not(.active) :global(img) { opacity: 0.78; transition: opacity 0.2s; }
   .thumb:hover :global(img) { opacity: 1; }
 
+  /* ── Lightbox ─────────────────────────────────────────────── */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1000; /* bare for nettlesere uten showModal() */
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 20px;
+    border: none;
+    background: rgba(0,0,0,0.92);
+    align-items: center;
+    justify-content: center;
+  }
+  /* Ikke sett display på .lightbox alene — da vises den også når den er lukket. */
+  .lightbox:not([open]) { display: none; }
+  .lightbox[open] { display: flex; }
+  .lightbox img {
+    display: block;
+    max-width: min(90vw, 1200px);
+    max-height: 85vh;
+    object-fit: contain;
+    border-radius: 4px;
+  }
+  .lb-knapp {
+    position: absolute;
+    z-index: 1;
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: rgba(26,24,54,0.7);
+    color: #fff;
+    font-size: 28px;
+    cursor: pointer;
+  }
+  .lb-forrige { left: 16px; top: calc(50% - 24px); }
+  .lb-neste { right: 16px; top: calc(50% - 24px); }
+  .lb-lukk { top: 16px; right: 16px; font-size: 22px; }
+  .lb-knapp:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .lb-tekst {
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 80vw;
+    color: #ccc;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   /* ── "Bra å vite"-skille ──────────────────────────────────── */
   .section-divider { border-top: 1px solid var(--kantlinje); }
   .eyebrow {
@@ -603,7 +728,7 @@ const faq = [
   }
   .sticky-book.show { opacity: 1; transform: none; pointer-events: auto; }
   @media (max-width: 600px) {
-    .sticky-book { left: 16px; right: 16px; bottom: 16px; text-align: center; }
+    .sticky-book { right: 16px; bottom: 16px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .sticky-book { transition: opacity 0.25s ease; transform: none; }
@@ -616,10 +741,10 @@ const faq = [
   // ── Galleri: miniatyr bytter hovedbilde, hovedbilde åpner lightbox ──
   const thumbs = Array.from(document.querySelectorAll<HTMLButtonElement>('.thumb'));
   const mainBtn = document.getElementById('gallery-main');
-  const mainImg = document.getElementById('gallery-main-img') as HTMLImageElement | null;
-  const lb    = document.getElementById('lightbox');
-  const lbImg = document.getElementById('lb-img') as HTMLImageElement | null;
+  const lb    = document.getElementById('lightbox') as HTMLDialogElement | null;
   const lbCap = document.getElementById('lb-caption');
+  const mainImg = mainBtn?.querySelector('img');
+  const lbImg   = lb?.querySelector('img');
   let cur = 0;
 
   // Bildetekstene (alt) leses av skjermlesere og skal følge språkvalget som
@@ -627,36 +752,41 @@ const faq = [
   const altOf = (t: HTMLButtonElement) =>
     oversett(t.dataset.alt || '', t.dataset.altEn || t.dataset.alt || '');
 
+  // Miniatyren har allerede hele srcset-lista fra <Bilde>. Den gjenbrukes, og
+  // målbildets egen `sizes` avgjør hvilken bredde som hentes.
+  function byttBilde(maal: HTMLImageElement | null | undefined, t: HTMLButtonElement) {
+    if (!maal) return;
+    // Bytt WebP-kilden først, ellers rekker nettleseren å laste JPEG-en.
+    const kilde = maal.parentElement?.querySelector('source');
+    if (kilde) kilde.srcset = t.querySelector('source')?.srcset ?? '';
+    maal.src = t.querySelector('img')?.src ?? '';
+    maal.alt = altOf(t);
+  }
+
   function setMain(i: number) {
     if (!thumbs.length) return;
     cur = (i + thumbs.length) % thumbs.length;
-    const t = thumbs[cur];
-    if (mainImg) {
-      // Bytt WebP-kilden først, ellers rekker nettleseren å laste JPEG-en.
-      const webpKilde = document.getElementById('gallery-main-webp') as HTMLSourceElement | null;
-      if (webpKilde) webpKilde.srcset = t.dataset.webp || '';
-      mainImg.src = t.dataset.src || '';
-      mainImg.alt = altOf(t);
-    }
+    byttBilde(mainImg, thumbs[cur]);
     thumbs.forEach((el, idx) => el.classList.toggle('active', idx === cur));
   }
 
   function openLightbox(i: number) {
-    if (!lb || !lbImg) return;
-    cur = (i + thumbs.length) % thumbs.length;
-    const t = thumbs[cur];
-    lbImg.src = t.dataset.src || '';
-    lbImg.alt = altOf(t);
-    if (lbCap) lbCap.textContent = altOf(t);
-    setMain(cur);
-    lb.style.display = 'flex';
+    if (!lb || !thumbs.length) return;
+    setMain(i);
+    byttBilde(lbImg, thumbs[cur]);
+    if (lbCap) lbCap.textContent = altOf(thumbs[cur]);
+    if (lb.hasAttribute('open')) return;
+    // Safari før 15.4 har ikke <dialog>. Der vises laget uten fokusstyring.
+    if (lb.showModal) lb.showModal(); else lb.setAttribute('open', '');
     document.body.style.overflow = 'hidden';
   }
   function closeLightbox() {
     if (!lb) return;
-    lb.style.display = 'none';
+    if (lb.close) lb.close(); else lb.removeAttribute('open');
     document.body.style.overflow = '';
   }
+  // Escape lukker dialogen uten å gå via closeLightbox.
+  lb?.addEventListener('close', () => { document.body.style.overflow = ''; });
 
   thumbs.forEach((t, i) => t.addEventListener('click', () => setMain(i)));
 
@@ -689,23 +819,37 @@ const faq = [
   document.getElementById('lb-next')?.addEventListener('click', () => openLightbox(cur + 1));
   lb?.addEventListener('click', e => { if (e.target === lb) closeLightbox(); });
   document.addEventListener('keydown', e => {
-    if (!lb || lb.style.display === 'none') return;
+    if (!lb?.hasAttribute('open')) return;
     if (e.key === 'Escape') closeLightbox();
     if (e.key === 'ArrowLeft') openLightbox(cur - 1);
     if (e.key === 'ArrowRight') openLightbox(cur + 1);
   });
 
-  // ── Sticky book-knapp: vis når hero er forbi, skjul når booking er synlig ──
+  // Sveip til neste/forrige bilde. To fingre er zoom, og er bildet zoomet inn
+  // betyr en finger «flytt utsnittet» — da skal det ikke blas.
+  let sveipFra: Touch | null = null;
+  lb?.addEventListener('touchstart', e => {
+    const zoomet = (window.visualViewport?.scale ?? 1) > 1.01;
+    sveipFra = e.touches.length === 1 && !zoomet ? e.touches[0] : null;
+  }, { passive: true });
+  lb?.addEventListener('touchend', e => {
+    if (!sveipFra) return;
+    const dx = e.changedTouches[0].clientX - sveipFra.clientX;
+    const dy = e.changedTouches[0].clientY - sveipFra.clientY;
+    sveipFra = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) openLightbox(dx < 0 ? cur + 1 : cur - 1);
+  });
+
+  // ── Sticky book-knapp: vis når hero er forbi, men ikke der den ville dekket
+  //    noe viktig: bookingen, påskeskjemaet og bunnteksten ──
   const sticky = document.getElementById('sticky-book');
   const heroEl = document.querySelector('.media-hero');
-  const bookEl = document.getElementById('ledige-datoer');
-  if (sticky && heroEl && bookEl && 'IntersectionObserver' in window) {
-    let pastHero = false;
-    let bookVisible = false;
-    const update = () => sticky.classList.toggle('show', pastHero && !bookVisible);
-    new IntersectionObserver(([e]) => { pastHero = !e.isIntersecting; update(); })
-      .observe(heroEl);
-    new IntersectionObserver(([e]) => { bookVisible = e.isIntersecting; update(); }, { threshold: 0.12 })
-      .observe(bookEl);
+  if (sticky && heroEl && 'IntersectionObserver' in window) {
+    const synlige = new Set<Element>([heroEl]);
+    const obs = new IntersectionObserver(poster => {
+      poster.forEach(p => p.isIntersecting ? synlige.add(p.target) : synlige.delete(p.target));
+      sticky.classList.toggle('show', synlige.size === 0);
+    });
+    [heroEl, ...document.querySelectorAll('#ledige-datoer, #paske-seksjon, footer')].forEach(el => obs.observe(el));
   }
 </script>

@@ -1,6 +1,6 @@
 # Fellesforbundet Helgeland avd. 143 — Nettside
 
-Avdelingens nettside: **avdelingens hjemmeside** (forside, medlemskap, aktuelt, kontakt) **og hyttebooking** for Umbukta- og Elsvatn-hyttene. Bygget med Astro 7 (egen CSS, Node ≥ 22), publisert på GitHub Pages. Ingen backend, ingen database — alt er statisk HTML med GitHub Actions for kalendersynkronisering.
+Avdelingens nettside: **avdelingens hjemmeside** (forside, medlemskap, aktuelt, kontakt) **og hyttebooking** for Umbukta- og Elsvatn-hyttene. Bygget med Astro 7 (egen CSS, Node 24), publisert på GitHub Pages. Ingen backend, ingen database — alt er statisk HTML med GitHub Actions for kalendersynkronisering.
 
 ### Struktur (ett repo, ett Astro-prosjekt)
 
@@ -49,7 +49,7 @@ Avdelingens nettside: **avdelingens hjemmeside** (forside, medlemskap, aktuelt, 
 
 ### Forutsetninger
 - Git installert på maskinen
-- Node.js 22+ installert (Astro 7 krever Node ≥ 22.23)
+- Node.js 24 installert (versjonen står i `.node-version` og brukes også av GitHub Actions; Astro 7 krever minst 22.23)
 - GitHub-konto med tilgang til organisasjonen `t-event`
 
 ### Klone og installere
@@ -187,12 +187,14 @@ etterpå, ellers kommer sertifikatproblemet over tilbake.
 
 ### Slik fungerer det
 
-En GitHub Actions-jobb kjører på toppen av hver time (cron `0 * * * *`) og:
+En GitHub Actions-jobb er planlagt to ganger i timen (cron `17,47 * * * *`), men GitHub hopper over mange av kjøringene. Den:
 
 1. Henter kalenderens `.ics`-fil fra Outlook
-2. Leser alle hendelser med tittel «Opptatt» (case-insensitiv)
+2. Leser alle hendelser der tittelen starter med «Opptatt» (store og små bokstaver er likt)
 3. Skriver en liste med opptatte datoer til `public/availability.json` — **kun når de opptatte datoene faktisk har endret seg** (ikke bare fordi tidsstempelet endrer seg)
-4. Committer og pusher til `main` kun ved en reell endring → da bygges/deployes siden på nytt. Står ingenting endret, skjer ingen deploy.
+4. Committer og pusher til `main` kun ved en reell endring → da bygges/deployes siden på nytt. Er ingenting endret, skjer ingen deploy.
+
+Bare inneværende og kommende måneder publiseres. Er svaret fra Outlook ikke en kalender, eller er alle kommende bookinger plutselig borte, beholder jobben de gamle datoene og åpner en GitHub-sak (se [VEDLIKEHOLD.md](VEDLIKEHOLD.md)).
 
 Kalenderen på nettsiden leser så `availability.json` og farger opptatte dager rødt. Booking-skjemaet bruker samme data: man kan **ikke** sende forespørsel på en periode som inneholder en opptatt dato (verken innsjekk eller utsjekk på en opptatt dag).
 
@@ -201,11 +203,13 @@ Kalenderen på nettsiden leser så `availability.json` og farger opptatte dager 
 Kontoret bruker Outlook-kalenderen for Umbukta-hytta. Slik merker du en periode som opptatt slik at den vises på nettsiden:
 
 1. Opprett en ny hendelse i Outlook-kalenderen
-2. Sett tittelen til nøyaktig **«Opptatt»** (stor O)
+2. Sett tittelen til **«Opptatt»**. Du kan skrive mer etterpå, for eksempel «Opptatt – navn». Bare datoene vises på nettsiden, ikke tittelen.
 3. Sett start- og sluttdato for bookingperioden
 4. Lagre hendelsen
 
-Innen én time vil de aktuelle dagene vises som opptatte på nettsiden.
+Dagene vises som opptatte på nettsiden vanligvis i løpet av dagen, men noen ganger tar det over et døgn.
+
+> **Ikke bruk gjentakende hendelser.** Bare første gang blir med. Legg inn hver periode for seg.
 
 > Hendelser med andre titler (f.eks. «Påske», «Vedlikehold», private notater) ignoreres av synkroniseringen og vises **ikke** på nettsiden.
 
@@ -219,7 +223,7 @@ Kontoret mottar en e-post fra `noreply@web3forms.com` med:
 - Navn og kontaktinfo på den som booker
 - Ønsket periode (fra–til)
 - Antall gjester, gruppe (FFH / FF / annet LO-forbund)
-- Beregnet pris og betalingsreferanse (f.eks. `UMB-2026 0712-JNH`)
+- Beregnet pris og betalingsreferanse (f.eks. `UMB-20260712-JNH-7K`)
 - Kontonummer `45163582124`
 
 Den som booker ser samme info på kvitteringssiden (`/takk`) umiddelbart. (Automatisk e-postkvittering krever Web3Forms' betalte autosvar og er ikke aktivert.)
@@ -256,7 +260,7 @@ Umbukta-hytta er populær i påsken. Systemet håndterer dette automatisk:
 | Tidspunkt | Hva skjer |
 |-----------|-----------|
 | 1. oktober | Påske-seksjonen blir synlig på nettsiden, registreringsskjemaet åpner |
-| 3 uker før påskedag | Skjemaet stenges, loddtrekning gjøres av kontoret |
+| 3 uker før påskedag | Skjemaet er åpent ut fristdagen (norsk tid) og stenges så, loddtrekning gjøres av kontoret |
 | Etter påske | Seksjonen skjules igjen til neste 1. oktober |
 
 Ingen manuell konfigurasjon nødvendig — alt er automatisk basert på norsk påskedato.
@@ -266,7 +270,7 @@ Ingen manuell konfigurasjon nødvendig — alt er automatisk basert på norsk p�
 Noen ganger ønsker man å se eller vise fram påske-seksjonen utenom det automatiske vinduet (f.eks. for at styret skal se hvordan den ser ut). Det finnes to måter:
 
 - **Kun for deg selv (lenke):** legg til `?paske=test` i URL-en, f.eks.
-  `…/umbukta?paske=test`. Vanlige besøkende påvirkes ikke.
+  `…/umbukta/?paske=test`. Vanlige besøkende påvirkes ikke.
 - **For alle besøkende (bryter i koden):** sett `PASKE_MANUELL_VISNING = true` i
   [src/utils/easter.ts](src/utils/easter.ts) og push. Da vises seksjonen **og det
   innsendbare skjemaet** for alle, uavhengig av dato. **Husk å sette den tilbake til
@@ -284,7 +288,7 @@ Rundt 3 uker før påske mottar kontoret alle påske-registreringer på e-post. 
 
 ### Hva krever ingen vedlikehold
 
-- Kalendersynkronisering (kjører automatisk hver time)
+- Kalendersynkronisering (kjører automatisk, vanligvis flere ganger i døgnet)
 - Påske-datoer (beregnes automatisk for alle fremtidige år)
 - Været og webkamera (hentes live fra MET og Statens vegvesen)
 - Årstall i bunnteksten (oppdateres automatisk)
@@ -326,6 +330,10 @@ GitHub Actions bygger og publiserer siden automatisk (tar ca. 1–2 minutter).
 |----------|------|
 | `npm run valider` | Sjekker `src/data/tillitsvalgte.json`. Kjøres automatisk av `npm run build`, og stopper bygget ved feil. |
 | `npm run tekster` | Skriver `src/i18n/ordbok/_mal.json` med alle tekstene som skal oversettes, og viser dekning per språk. Krever at `npm run build` er kjørt først. |
+| `npm run tekster -- --sjekk` | Kontrollerer ordbøkene uten å skrive noe. |
+| `npm test` | Tester kalenderlesingen, datoreglene, påskefristen og den ferdige sida. |
+| `npm run typesjekk` | Finner typefeil, også i skriptene på sidene. |
+| `npm run uu` | Åpner alle sidene i en nettleser og kontrollerer universell utforming og bookingskjemaet. Oppsettet står øverst i `tests/nettleser/uu.mjs`. |
 | `npm run og` | Lager delingsbildene (Facebook o.l.) i `public/images/og/`. Kjør etter bytte av foto eller logo. |
 | `npm run bilder` | Lager responsive WebP-varianter av alle foto i `public/images/opt/`. Kjør når du legger inn nye bilder. |
 | `npm run ikoner` | Lager app-ikonene i `public/` ut fra `public/favicon.svg`. |
@@ -337,14 +345,12 @@ behov, ikke som del av bygget.
 
 | Workflow | Trigger | Gjør |
 |----------|---------|------|
-| `deploy.yml` | Push til `main` | Validerer navnelistene, bygger (Node 22) og deployer til GitHub Pages |
-| `build-check.yml` | Push til andre brancher + PR-er | Samme validering og bygg **uten** å deploye — fanger feil før merge til `main` |
-| `update-availability.yml` | Cron (hver time) | Synker Outlook-kalenderen → `availability.json` (deployer kun ved reell endring) |
+| `deploy.yml` | Push til `main` | Validerer navnelistene, bygger og deployer til GitHub Pages. Åpner en GitHub-sak ved feil |
+| `build-check.yml` | Push til andre brancher + PR-er | Samme validering og bygg **uten** å deploye, pluss tester, oversettelseskontroll og typesjekk — fanger feil før merge til `main` |
+| `update-availability.yml` | Cron (kl. xx:17 og xx:47) | Synker Outlook-kalenderen → `availability.json` (deployer kun ved reell endring) |
 | `update-arrangementer.yml` | Cron (daglig) | Henter Fellesforbundets kurs + konferanser (Region Nord + landsdekkende, via WordPress-API) → `src/data/arrangementer.json`; vises på /aktuelt (commit trigger deploy) |
 
-> Alle workflowene bruker Node 22. Astro 7 krever det for byggene, og
-> datahentingen (`update-availability`, `update-arrangementer`) ble flyttet fra
-> Node 20 da den nådde end-of-life (30. april 2026).
+> Alle workflowene henter Node-versjonen fra `.node-version`.
 
 ---
 
@@ -389,7 +395,7 @@ kommer flere sitemap-filer.
 
 | Komponent | Teknologi |
 |-----------|-----------|
-| Rammeverk | [Astro 7](https://astro.build) (statisk, Node ≥ 22) |
+| Rammeverk | [Astro 7](https://astro.build) (statisk, Node 24) |
 | Styling | Egen CSS + CSS-variabler (Tailwind fjernet — var ubrukt) |
 | Skrift | **Inter** (brødtekst) + **Space Grotesk** (overskrifter) — begge **selv-hostet** woff2 (`src/fonts/`), ingen Google Fonts. Space Grotesk er fri erstatning for merkevarefonten Monument Grotesk |
 | Ikoner | [Lucide](https://lucide.dev) — vendret inn som SVG (`src/icons/`), inlines via `Icon.astro` (ingen emoji, ingen CDN) |

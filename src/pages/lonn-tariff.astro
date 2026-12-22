@@ -12,10 +12,10 @@ const avtaler = [
   { navn: 'Byggfagene', navn_en: 'The Building Trades Agreement',                  omr: 'Tømrer, betong og anlegg',                 omr_en: 'Carpentry, concrete and construction' },
   { navn: 'Byggeindustrien', navn_en: 'The Construction Industry Agreement',             omr: 'Industriell produksjon til byggenæringen', omr_en: 'Industrial production for the construction sector' },
   { navn: 'Riksavtalen', navn_en: 'The National Agreement (hospitality)',                 omr: 'Hotell, restaurant og servering',          omr_en: 'Hotel, restaurant and catering' },
-  { navn: 'Biloverenskomsten', navn_en: 'The Motor Trade Agreement',           omr: 'Bilverksteder og transport',               omr_en: 'Car workshops and transport' },
+  { navn: 'Biloverenskomsten', navn_en: 'The Motor Trade Agreement',           omr: 'Bilverksteder',                            omr_en: 'Car workshops' },
   { navn: 'Glassoverenskomsten', navn_en: 'The Glass Agreement',         omr: 'Glass, fasade og montering',               omr_en: 'Glass, facade and installation' },
   { navn: 'Havbruksoverenskomsten', navn_en: 'The Aquaculture Agreement',      omr: 'Settefisk, matfisk og slakteri',           omr_en: 'Smolt, food fish and processing' },
-  { navn: 'AIB-overenskomsten', navn_en: 'The Asphalt, Industry and Mining Agreement',          omr: 'Asfalt, industri og bergverk',             omr_en: 'Asphalt, industry and mining' },
+  { navn: 'AIB-overenskomsten', navn_en: 'The AIB Agreement',          omr: 'Arbeidsmarkeds- og inkluderingsbedrifter', omr_en: 'Labour market and inclusion enterprises' },
   { navn: 'Gartnerioverenskomsten', navn_en: 'The Horticulture Agreement',      omr: 'Gartneri og hagebruk',                     omr_en: 'Horticulture and market gardening' },
   { navn: 'Avisoverenskomsten', navn_en: 'The Newspaper Agreement',          omr: 'Avis, trykk og distribusjon',              omr_en: 'Newspapers, printing and distribution' },
   { navn: 'Overenskomst for grafisk', navn_en: 'The Graphic Industry Agreement',    omr: 'Grafisk produksjon og emballasje',         omr_en: 'Graphic production and packaging' },
@@ -104,6 +104,13 @@ const ressurser = [
           gjort bindende for alle gjennom allmenn&shy;gjørings&shy;forskriftene — enten du er organisert
           eller ikke. Arbeidstilsynet holder oversikt over gjeldende satser.
         </p>
+        <!-- Bransjelista følger Arbeidstilsynets oversikt (ti bransjer, desember 2026). -->
+        <p class="muted" style="font-size:14.5px; line-height:1.65; margin-top:10px;"
+           data-en="This applies to the car trade, construction, electrical work, the fish processing industry, road freight, agriculture and horticulture, hotels, restaurants and catering, tour bus transport, cleaning, and shipbuilding and shipyards.">
+          Det gjelder bilbransjen, bygg, elektro, fiskeindustri, godstransport på vei, jordbruk og
+          gartneri, overnatting, servering og catering, persontransport med turbil, renhold, og
+          skips- og verftsindustri.
+        </p>
         <div style="display:flex; flex-wrap:wrap; gap:18px; margin-top:14px;">
           <a href={LOVLENKER.minstelonn} target="_blank" rel="noopener noreferrer" class="btn-link" style="font-size:14px;" data-en="Minimum wage rates (Arbeidstilsynet) ↗">Minstelønnssatser (Arbeidstilsynet) ↗</a>
           <a href={LOVLENKER.aml} target="_blank" rel="noopener noreferrer" class="btn-link" style="font-size:14px;" data-en="The Working Environment Act (Lovdata) ↗">Arbeidsmiljøloven (Lovdata) ↗</a>
@@ -133,7 +140,7 @@ const ressurser = [
             Avdelingen hjelper medlemmer med lønn, avtaler og rettigheter på jobb.
           </p>
         </div>
-        <a href={`${base}/kontakt`} class="btn btn-primary" data-en="Contact the branch →">Kontakt avdelingen →</a>
+        <a href={`${base}/kontakt/`} class="btn btn-primary" data-en="Contact the branch →">Kontakt avdelingen →</a>
       </div>
     </div>
 

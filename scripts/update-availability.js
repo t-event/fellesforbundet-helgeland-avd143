@@ -1,12 +1,18 @@
 // Kjøres av GitHub Actions for å hente Outlook-kalender (.ics)
 // og skrive public/availability.json til repoet.
 // Krever: CALENDAR_ICS_URL som GitHub Actions-secret.
+//
+// Avslutter med feil UTEN å skrive hvis svaret ikke er en kalender, eller hvis
+// alle bookingene plutselig er borte (se scripts/ics.mjs). Da beholder sida
+// forrige gode datoer, og workflowen åpner en varselsak. Stemmer det at kalenderen
+// er tom, kjør jobben manuelt med valget «godta_tom» (GODTA_TOM_KALENDER=true).
 
 import https from 'https';
 import http from 'http';
 import { writeFileSync, readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { erKalender, opptatteDatoer, mistenkeligTom } from './ics.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -53,25 +59,6 @@ function fetch(url, redirectsIgjen = MAKS_REDIRECTS) {
   });
 }
 
-// Konverter ICS-datstreng (YYYYMMDD) til ISO-streng (YYYY-MM-DD)
-function parseICSDate(str) {
-  const m = str.match(/(\d{4})(\d{2})(\d{2})/);
-  if (!m) return null;
-  return `${m[1]}-${m[2]}-${m[3]}`;
-}
-
-// Ekspander dato-rekkevidde fra start (inkl.) til end (ekskl.)
-function expandDateRange(startISO, endISO) {
-  const dates = [];
-  const current = new Date(startISO + 'T00:00:00Z');
-  const end = new Date(endISO + 'T00:00:00Z');
-  while (current < end) {
-    dates.push(current.toISOString().split('T')[0]);
-    current.setUTCDate(current.getUTCDate() + 1);
-  }
-  return dates;
-}
-
 async function main() {
   console.log('Henter ICS-kalender…');
   let icsText;
@@ -82,60 +69,42 @@ async function main() {
     process.exit(1);
   }
 
-  const bookedDates = new Set();
-
-  // Del opp i VEVENT-blokker
-  const eventBlocks = icsText.split(/BEGIN:VEVENT/i).slice(1);
-  console.log(`Fant ${eventBlocks.length} hendelse(r) i kalenderen.`);
-
-  for (const block of eventBlocks) {
-    // Finn SUMMARY
-    const summaryMatch = block.match(/SUMMARY[^:\r\n]*:([^\r\n]+)/i);
-    if (!summaryMatch) continue;
-    const summary = summaryMatch[1].trim().replace(/\\n/g, '').replace(/\\,/g, ',');
-
-    // Behandle kun «Opptatt»-hendelser
-    if (!/^opptatt$/i.test(summary.trim())) {
-      continue;
-    }
-
-    // Finn DTSTART
-    const dtStartMatch = block.match(/DTSTART[^:\r\n]*:([^\r\n]+)/i);
-    if (!dtStartMatch) continue;
-    const startISO = parseICSDate(dtStartMatch[1].trim());
-    if (!startISO) continue;
-
-    // Finn DTEND (for heldagshendelser — DTEND er eksklusiv)
-    const dtEndMatch = block.match(/DTEND[^:\r\n]*:([^\r\n]+)/i);
-    if (dtEndMatch) {
-      const endISO = parseICSDate(dtEndMatch[1].trim());
-      if (endISO && endISO > startISO) {
-        expandDateRange(startISO, endISO).forEach(d => bookedDates.add(d));
-      } else {
-        bookedDates.add(startISO);
-      }
-    } else {
-      bookedDates.add(startISO);
-    }
+  if (!erKalender(icsText)) {
+    console.error('FEIL: Svaret er ikke en kalender (mangler BEGIN/END:VCALENDAR). Skriver IKKE — beholder forrige datoer.');
+    process.exit(1);
   }
 
-  const sortedDates = Array.from(bookedDates).sort();
+  const { datoer, antallHendelser, hoppetOver, gjentakende } = opptatteDatoer(icsText);
+  // Bare antall, aldri titler — loggen er åpen for alle.
+  console.log(`Fant ${antallHendelser} hendelse(r) i kalenderen, ${hoppetOver} uten tittelen «Opptatt».`);
+  if (gjentakende) {
+    console.log(`::warning::${gjentakende} «Opptatt»-hendelse(r) er satt til å gjenta seg. Bare første gang vises på sida — legg inn hver periode for seg.`);
+  }
+
   const outputPath = join(__dirname, '..', 'public', 'availability.json');
+  let forrige = null; // null = fila mangler eller er ugyldig
+  try {
+    const { bookedDates } = JSON.parse(readFileSync(outputPath, 'utf8'));
+    if (Array.isArray(bookedDates)) forrige = bookedDates;
+  } catch { /* skrives på nytt under */ }
+
+  const iDag = new Date().toISOString().split('T')[0];
+  if (mistenkeligTom(forrige ?? [], datoer, iDag) && process.env.GODTA_TOM_KALENDER !== 'true') {
+    console.error('FEIL: Alle kommende bookinger er borte fra kalenderen. Skriver IKKE — beholder forrige datoer.');
+    console.error('Stemmer det at hytta er helt ledig, kjør jobben manuelt med «godta_tom».');
+    process.exit(1);
+  }
+
+  // Passerte måneder brukes ikke på sida, så de publiseres heller ikke. Grensen
+  // går ved månedsskiftet, så det blir høyst én ekstra commit i måneden.
+  const sortedDates = datoer.filter(d => d >= iDag.slice(0, 7));
 
   // Skriv kun på nytt når de opptatte datoene faktisk har endret seg — ikke bare
   // fordi tidsstempelet endrer seg. Da slipper vi en commit + Pages-deploy hver time.
   // Ved tvil (fil mangler/ugyldig, eller lesefeil) skriver vi alltid, slik at
   // synkingen aldri stopper.
-  let uendret = false;
-  try {
-    const gamle = JSON.parse(readFileSync(outputPath, 'utf8')).bookedDates;
-    if (Array.isArray(gamle) && gamle.length === sortedDates.length
-        && gamle.every((d, i) => d === sortedDates[i])) {
-      uendret = true;
-    }
-  } catch {
-    uendret = false; // fil mangler eller er ugyldig → skriv på nytt
-  }
+  const uendret = forrige?.length === sortedDates.length
+    && forrige.every((d, i) => d === sortedDates[i]);
 
   if (uendret) {
     console.log(`✓ Ingen endring i opptatte datoer (${sortedDates.length}) — hopper over skriving (ingen deploy).`);

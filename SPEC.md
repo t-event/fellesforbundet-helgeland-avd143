@@ -19,7 +19,7 @@ Statisk nettside for Fellesforbundet Helgeland (avd. 143): **avdelingens hjemmes
 
 | Lag | Teknologi | Begrunnelse |
 |---|---|---|
-| Framework | **Astro 7** (statisk eksport, Node ≥ 22) | Fleksibel SSG, glimrende for innholdsside med komponenter, støttes av GitHub Pages |
+| Framework | **Astro 7** (statisk eksport, Node 24 via `.node-version`) | Fleksibel SSG, glimrende for innholdsside med komponenter, støttes av GitHub Pages |
 | Styling | **Egen CSS + CSS-variabler** fra designfilen (Tailwind fjernet — ingen utility-klasser i bruk, kun preflight) | Mobil-først, designsystemet følges nøyaktig |
 | Skrift | **Inter** (brødtekst) + **Space Grotesk** (overskrifter) — begge **selv-hostet woff2** (`src/fonts/`) | Ingen ekstern Google Fonts (personvern). Space Grotesk = fri erstatning for merkevarefonten Monument Grotesk (som aldri lastet) |
 | Ikoner | **Lucide** vendret inn som SVG (`src/icons/`), inlines via `Icon.astro` | Erstatter emoji (rendret ulikt per OS); `currentColor` gir merkefarge. Ingen CDN/dependency |
@@ -70,14 +70,17 @@ Avdelingens hovedside er nå **den offentlige fronten** (rot `/`), bygget fra de
 
 **Fil:** `.github/workflows/update-availability.yml`
 
-- **Trigger:** Cron `0 * * * *` (hvert hele time) + manuell dispatch
+- **Trigger:** Cron `17,47 * * * *` (GitHub hopper over mange av kjøringene) + manuell dispatch
 - **Secret:** `CALENDAR_ICS_URL` i GitHub repo-settings (ICS-lenken legges ALDRI i kildekode)
 - **Henting:** `curl`/`fetch` i Node.js-script, parser rå ICS-tekst
 - **Parse-regler:**
-  - VEVENT med `SUMMARY` som matcher `/^opptatt$/i` → blokkerte datoer
-  - VEVENT med `SUMMARY` som matcher `/^ledig$/i` eller ingen hendelse → tilgjengelig
+  - VEVENT med `SUMMARY` som matcher `/^opptatt\b/i` («Opptatt – navn» også) → blokkerte datoer
+  - Andre titler eller ingen hendelse → tilgjengelig
+  - Gjentakende hendelser (RRULE) støttes ikke: bare første gang blir med
   - Heldagshendelser: `DTSTART;VALUE=DATE` / `DTEND;VALUE=DATE` (DTEND er eksklusiv)
   - Matcher case-insensitivt, trimmer whitespace
+- **Sperre:** svar som ikke er en kalender, og en kalender der alle kommende bookinger er borte, stopper jobben uten å skrive (`scripts/ics.mjs`). Overstyres med valget `godta_tom`
+- **Datoer før inneværende måned** publiseres ikke
 - **Output:** `public/availability.json`
 
 ```json
@@ -88,7 +91,7 @@ Avdelingens hovedside er nå **den offentlige fronten** (rot `/`), bygget fra de
 ```
 
 - **GitHub-bot committer** filen tilbake til `main` **kun når de opptatte datoene faktisk endrer seg** (ikke ved tidsstempel-endring alene) → Pages deployer på nytt. Ingen endring = ingen deploy.
-- **Forbehold på nettsiden:** «Dato er ikke garantert reservert før avdelingen bekrefter — kalenderen oppdateres ca. én gang i timen.»
+- **På nettsiden:** «Kalenderen oppdateres vanligvis flere ganger i døgnet.» Lov ikke mer enn det.
 
 ### Integrasjon 2 — Web3Forms (bookingforespørsel + kontaktskjema)
 
@@ -104,18 +107,21 @@ Avdelingens hovedside er nå **den offentlige fronten** (rot `/`), bygget fra de
 
 **Validering mot opptatte datoer:** Booking-skjemaet henter samme `availability.json` som kalenderen og blokkerer innsending hvis det valgte intervallet `[fra, til]` inneholder en opptatt dato (inklusiv begge endepunkter — verken innsjekk eller utsjekk på en opptatt dag). Kalenderen tillater heller ikke å markere et intervall som spenner over opptatte netter.
 
-**Validering mot påskedatoer:** Påskeuka leies ikke ut — den fordeles ved loddtrekning (se § 8 i README). Datoene regnes ut ved bygg i `BookingForm.astro` og sendes inn via `define:vars` (skriptet er klassisk og kan ikke importere). Velges en påskedato i et datofelt, **tømmes feltet** og meldinga vises — datoen kan ikke bli stående, slik at oppførselen er den samme som i kalenderen, der den gule dagen ikke lar seg klikke. Spenner perioden over påsken uten at endepunktene selv er påskedager, vikes til-datoen. Innsendingsvalideringen sperrer i tillegg. **Begge komponentene må kjenne regelen** — `Calendar.astro` kan bare hindre klikk, ikke tastede datoer.
+**Validering mot påskedatoer:** Påskeuka leies ikke ut — den fordeles ved loddtrekning (se § 8 i README). Datoene og reglene ligger i `src/utils/ledighet.ts`, som både kalenderen og skjemaet importerer. Skrives en påskedato i et datofelt, **tømmes feltet** når brukeren forlater det, og meldinga vises. Spenner perioden over påsken uten at endepunktene selv er påskedager, vises feilen, datoene blir stående, og innsendingen er sperret. Datofeltene er fasiten: kalenderen skriver til dem og leser dem tilbake.
 
 **Kvittering til bestiller:** Vises umiddelbart på `/takk`-siden (ikke e-post — Web3Forms' autosvar er en betalt funksjon som ikke er aktivert):
 - Valgte datoer, antall døgn, prisgruppe, totalpris
 - Kontonummer `45163582124`
-- Betalingsreferanse (`UMB-ÅÅÅÅMMDD-INITIALER`, f.eks. `UMB-20260718-ON`)
+- Betalingsreferanse (`UMB-ÅÅÅÅMMDD-INITIALER-XX`, f.eks. `UMB-20260718-ON-7K`). De to siste tegnene er tilfeldige
+- Dataene ligger i `sessionStorage` (`booking-kvittering`), ikke i adressen. Åpnes sida uten, vises «Ingen forespørsel å vise»
 - «Datoen er ikke reservert før avdelingen bekrefter. Dørkoden sendes på SMS/e-post fra avdelingen når betalingen er registrert.»
 - Web3Forms-skjemaene sender `email`-feltet (bestillerens adresse) slik at kontoret kan svare direkte (Reply-To).
 
 **Kontaktskjema (Hjelpesenter):** Samme key, emne-tag skiller de to.
 
-**Spam-beskyttelse:** **hCaptcha** (Intuition Machines) på booking-, kontakt- og hjelpeskjemaet, i tillegg til et honeypot-felt (`<input name="botcheck" hidden>`). Widgeten lastes fra `hcaptcha.com` og språket settes med `data-hl` fra et tidlig inline-skript i `Layout.astro`, så den følger språkvalget.
+**Innsending:** Alle fire skjemaene bruker `src/utils/skjema.ts` (feilvisning, fokus, captcha, 20 s tidsgrense, kallet til Web3Forms). Send-knappen er låst i HTML-en og åpnes av skriptet. Ingen prisgruppe er valgt på forhånd.
+
+**Spam-beskyttelse:** **hCaptcha** (Intuition Machines) på alle fire skjemaene, i tillegg til et skjult felt (`botcheck`) som bare sendes når det er fylt ut. `src/utils/captcha.ts` laster hCaptcha fra `js.hcaptcha.com` først når noen begynner å bruke et skjema, med Web3Forms sin felles sitekey og språket den besøkende har valgt. Uten captcha sendes ingenting; da vises en melding med telefon og e-post.
 
 ### Integrasjon 3 — Prisberegning (in-browser)
 
@@ -135,16 +141,17 @@ export const PRISER = { FFH: 700, FF: 1050, ANNET_LO: 1200 } as const;
 ## 5. Umbukta-siden — seksjonsoversikt
 
 1. **Hero** — stort bilde med overlay-tittel og badge
-2. **Om hytta** — inntil 12 sengeplasser, 2 soverom + sovealkove + romslig hems, 3,5 mil fra Mo i Rana, 3 km fra Sverige
-3. **Bildegalleri** — sommerbilder fra Rikke (`public/images/umbukta/umbukta-*.jpg`): eksteriør, stue, kjøkken, spisestue med utsikt, soverom, hems, bad, naust med båt
-4. **Fasiliteter** — SVG-ikoner: innlagt vann + strøm, varmepumpe, vedovn, dusj, fullt kjøkken, mobildekning, WiFi, TV, parkering (4–5 biler), naust med aluminiumsbåt
-5. **Beliggenhet** — innebygd **Google Maps keyless embed** (`?q=lat,lon&output=embed`, ingen API-nøkkel) + «Åpne i Google Maps»-lenke, veibeskrivelse, parkering, vinteradkomst (vei brøytes — bilvei helt fram hele året). Koordinater fra `UMBUKTA.lat/lon` (hentet fra avdelingens Maps-pin), som også styrer værvarsel + GPS-visning.
-6. **Vær & webkamera** — MET API + Vegvesen-kamera (side ved side)
-7. **Priser** — tre prisskort (FFH 700 / FF 1050 / Annet LO 1200 kr/døgn)
-8. **Ledighetskalender + bookingskjema** — side ved side (stakkede på mobil)
-9. **Påske / loddtrekning** — vises automatisk basert på dato (se seksjon 6)
-10. **Husregler** — innsjekk 16:00, utsjekk 12:00, ingen refusjon, hunder ok (ikke i seng/sofa), elbillader på Umbukta fjellstue ca. 300 m unna
-11. **FAQ-accordion** — 6+ spørsmål
+2. **Nøkkelfakta og snarveier** — sengeplasser, fra-pris, hvem som kan leie, inn- og utsjekk, og lenker til seksjonene under
+3. **Om hytta** — inntil 12 sengeplasser, 2 soverom + sovealkove + romslig hems, 3,5 mil fra Mo i Rana, 3 km fra Sverige
+4. **Bildegalleri** — sommerbilder fra Rikke (`public/images/umbukta/umbukta-*.jpg`): eksteriør, stue, kjøkken, spisestue med utsikt, soverom, hems, bad, naust med båt. Lightbox med sveip
+5. **Fasiliteter** — SVG-ikoner: innlagt vann + strøm, varmepumpe, vedovn, dusj, fullt kjøkken, mobildekning, WiFi, TV, parkering (4–5 biler), naust med aluminiumsbåt
+6. **Priser** — tre prisskort (FFH 700 / FF 1050 / Annet LO 1200 kr/døgn)
+7. **Ledighetskalender + bookingskjema** — side ved side (stakkede på mobil)
+8. **Påske / loddtrekning** — vises automatisk basert på dato (se seksjon 6)
+9. **Beliggenhet** — innebygd **Google Maps keyless embed** (`?q=lat,lon&output=embed`, ingen API-nøkkel) + «Åpne i Google Maps»-lenke, veibeskrivelse, parkering, vinteradkomst (vei brøytes — bilvei helt fram hele året). Koordinater fra `UMBUKTA.lat/lon` (hentet fra avdelingens Maps-pin), som også styrer værvarsel + GPS-visning.
+10. **Vær & webkamera** — MET API + Vegvesen-kamera (side ved side). Varselet viser de fem neste dagene (ikke i dag), med nedbør summert per norsk døgn. Kreditering under
+11. **Husregler** — innsjekk 16:00, utsjekk 12:00, ingen refusjon, hunder ok (ikke i seng/sofa), elbillader på Umbukta fjellstue ca. 300 m unna
+12. **FAQ-accordion** — 6+ spørsmål
 
 ---
 
@@ -169,12 +176,12 @@ Ingen manuell oppdatering nødvendig.
 
 | Periode | Hva vises |
 |---|---|
-| 1. oktober → 3 uker før Påskedag | Loddtrekning-seksjon med skjema og påmeldingsfrist |
-| < 3 uker før Påskedag | Seksjon vises, men skjema skjules — melding: «Påmeldingsfristen er ute» |
+| 1. oktober → til og med dagen 3 uker før Påskedag | Loddtrekning-seksjon med skjema og påmeldingsfrist |
+| Fra dagen etter fristen til og med 2. påskedag | Seksjon vises, men skjema skjules — melding: «Påmeldingsfristen er ute. Alle påmeldte får svar på e-post når trekningen er gjennomført.» |
 | Etter Påskedag → 30. september | Loddtrekning-seksjonen skjules helt |
 
 - **Kalender:** Viser alltid gule «Loddtrekning»-dager for begge perioder, uavhengig av registreringsvindu
-- **Påmeldingsfrist:** Vises som «3 uker før Påskedag» (beregnes automatisk)
+- **Påmeldingsfrist:** 3 uker før Påskedag, til kl. 23:59:59 **norsk tid** uansett hvor den besøkende er. Telefon er valgfritt
 - Neste år beregnes automatisk: fra 1. oktober i inneværende år → neste påske
 
 ---
@@ -190,7 +197,7 @@ Ingen manuell oppdatering nødvendig.
 - **Ta med selv:** Sengetøy/laken, håndklær, toalettpapir, kjøkkenhåndkle
 - **Husdyr:** Tillatt — ikke i sofa/seng
 - **Avbestilling:** Ingen refusjon
-- **Kart:** GPS 66.1659, 14.5832
+- **Kart:** GPS 66.1628, 14.5898
 - **Kun for medlemmer** (FFH, FF, andre LO-forbund)
 
 ### Øvre Elsvatn (ekstern booking via inatur.no)
@@ -239,31 +246,18 @@ export const KONTAKT = {
 };
 export const UMBUKTA = {
   kart: "https://maps.app.goo.gl/Q8f8DPbiG6TmMtpy6",
-  lat: 66.1659051,
-  lon: 14.5832452,
+  lat: 66.162769,
+  lon: 14.589775,
 };
 export const ELSVATN_INATUR_URL =
   "https://www.inatur.no/hytte/670e2bd422a51709667760cd/hytte-i-ovre-elsvatn-hattfjelldal";
 
-export const LO_FORBUND = [
-  "Fagforbundet",
-  "EL og IT Forbundet",
-  "Industri Energi",
-  "Norsk Transportarbeiderforbund",
-  "Norsk Arbeidsmandsforbund",
-  "HK – Handel og Kontor",
-  "Fellesorganisasjonen (FO)",
-  "Norsk Jernbaneforbund",
-  "Norsk Nærings- og Nytelsesmiddelarbeiderforbund",
-  "Musikernes fellesorganisasjon",
-  "Norsk Sjømannsforbund",
-  "Norges Musikkorps Forbund",
-  "Skolenes landsforbund",
-  "Norsk Lokomotivmannsforbund",
-  "SAFE",
-  "Parat",
-  "Annet LO-forbund",
-] as const;
+export const MEDLEMSTALL = { nb: "175 000", en: "175,000" };  // «over …», brukes på fire sider
+// FF_LENKER.innmelding går rett til skjemaet og brukes på «Bli medlem»-knappene
+
+// Forbundene i LO etter lo.no/hvem-vi-er/forbundene/, pluss «Annet LO-forbund».
+// Fasiten er lista i src/config.ts.
+export const LO_FORBUND = [ /* … */ ] as const;
 ```
 
 ---
@@ -341,8 +335,9 @@ for rutinen med å legge til et språk.
 - `llms.txt` og `site.webmanifest` genereres som endepunkter
   (`src/pages/llms.txt.ts`, `src/pages/site.webmanifest.ts`) slik at de arver
   `BASE` og henter priser/kontaktinfo fra `config.ts`
+- Interne lenker, canonical og sitemap har skråstrek til slutt (`trailingSlash: 'always'`)
 - `hreflang` — ikke aktuelt (JS-switching, én URL per side)
-- Schema.org JSON-LD: `LodgingBusiness` for Umbukta, `Organization` for FFH
+- Schema.org JSON-LD: `LodgingBusiness` for Umbukta, `Organization` for FFH, `WebSite` på forsiden og `BreadcrumbList` på undersidene
 - Semantisk HTML: `<header>`, `<main>`, `<nav>`, `<footer>`, `<article>`, `<section>`
 - Bilder: `alt`-tekst, WebP, `width`/`height`, `loading="lazy"`
 - Canonical-tag per side
@@ -362,13 +357,13 @@ Vises tydelig på Umbukta-siden og kvitteringssiden:
 - ICS-URL kun i GitHub Actions-secret, aldri i kildekode
 - Web3Forms access-key er public/trygg — OK i frontend
 - Ingen server-hemmeligheter i drift
-- GDPR: Nettsiden lagrer ingenting i nettleseren utover `lang` og `samtykke` — skjemadata finnes kun hos avdelingen og Web3Forms. Ingen besøksstatistikk: Cloudflare Web Analytics ble fjernet 2. nov. 2026 (se § 21).
+- GDPR: Nettsiden lagrer dette i nettleseren: `lang` (bare når noen velger språk), `samtykke` (JSON med `kart`, `facebook` og `dato`, spør på nytt etter ett år), og til fanen lukkes `sprak-notis-lukket` og `booking-kvittering`. Ellers finnes skjemadata bare hos avdelingen og Web3Forms. Ingen besøksstatistikk: Cloudflare Web Analytics ble fjernet 2. nov. 2026 (se § 21).
 - **CSP** leveres via `<meta>` (GitHub Pages kan ikke sette headere). Eksterne kilder er begrenset til det siden faktisk bruker. `frame-ancestors` og `sandbox` virker ikke i meta-CSP og settes ikke. Legger du til en tjeneste, husk at én host kan trenge **flere** direktiver — beaconen krevde både `script-src` og `connect-src`.
-- Samtykketekst vises i booking- og kontaktskjema
+- Alle fire skjemaene har en personvernlinje med lenke til /personvern
 - Dørkode: håndteres utelukkende av avdelingen, ALDRI i kode, e-poster eller nettsted
 - **Skrift selv-hostet** (Inter + Space Grotesk woff2 i `src/fonts/`) — ingen ekstern Google Fonts-forespørsel, så besøkendes IP deles ikke med Google
 - **Google Maps API-nøkkel** (fra tidlig versjon) ble lekket i git-historikk → **revokert i Google Cloud Console og fjernet fra historikken** (filter-branch + force-push). Kartene bruker nå **keyless Google Maps embed** (`?q=…&output=embed`) — helt uten API-nøkkel, så det finnes ingenting å lekke. **Ikke gjeninnfør en NØKKEL-basert Google Maps-embed (Maps JS/Embed API); den keyless varianten er trygg.**
-- **DOM-XSS** på takk-siden (navn fra URL i `innerHTML`) er lukket — bygges nå med `createTextNode`/`replaceChildren`.
+- **DOM-XSS** på takk-siden (navn i `innerHTML`) er lukket — navnet settes med `textContent`.
 - Sårbarhetsrapportering: se [SECURITY.md](SECURITY.md) (privat melding til T-Event)
 
 ---
@@ -387,7 +382,7 @@ Vises tydelig på Umbukta-siden og kvitteringssiden:
 Nettsiden har ingen admin-del. Etter mottatt e-postforespørsel:
 
 1. Sjekk bankkonto for overføring (bruk betalingsreferanse i meldingsteksten)
-2. Registrer bookingen i Outlook-kalenderen som «Opptatt» → forsvinner fra ledige datoer innen 1 time
+2. Registrer bookingen i Outlook-kalenderen som «Opptatt» → forsvinner fra ledige datoer, vanligvis i løpet av dagen
 3. Send dørkoden til leietaker på SMS eller e-post
 
 ---
@@ -432,7 +427,8 @@ Endringer og tillegg utover opprinnelig spec:
   + språk), flerkolonne-megameny (Medlem · Avdelingen · Hytteutleie), ikke-sticky.
   Avdelingsnavn-lockup «Helgeland Avd. 143» under logoen (profilhåndbok 2.1).
 - **Brødsmuler** «Forsiden / [side]» på undersider; navy på mørke hero-sider.
-- **Ekstern-lenke-varsel**: modal bekrefter før man forlater avdelingens side.
+- **Ekstern-lenke-varsel**: en `<dialog>` ([EksternLenkeVarsel.astro](src/components/EksternLenkeVarsel.astro))
+  bekrefter før man forlater avdelingens side. Ctrl-, Cmd- og Shift-klikk slipper gjennom.
 - **Sirkelmotiv** («punktet»): ulik håndbok-godkjent primærfarge-dominans per side.
 - **Profilhåndbok 2.2**: versal «parole» kun på forsidens hero (maks 3 linjer);
   undersidenes hero-overskrifter i vanlig setningsform.
@@ -457,8 +453,8 @@ Endringer og tillegg utover opprinnelig spec:
   Fellesforbundet flyttet til WordPress og den gamle lista ga 404. Skriver
   `src/data/arrangementer.json`, og committer. Bygges statisk. På /aktuelt vises
   det **side ved side** med Facebook-feeden (Facebook til venstre, kurs/konferanser
-  til høyre, kompakt liste). Forsidens Aktuelt-seksjon har et teaser-kort som lenker
-  videre. Facebook-arrangementer kan IKKE hentes automatisk (innloggingsvegg /
+  til høyre, kompakt liste). Forsiden viser de tre neste i samme utseende
+  ([Arrangementer.astro](src/components/Arrangementer.astro)). Facebook-arrangementer kan IKKE hentes automatisk (innloggingsvegg /
   krever Graph API-token) — derfor kun Fellesforbundet-kilden.
 
 ---

@@ -1,0 +1,51 @@
+---
+// Kommende kurs og konferanser. Hentes fra fellesforbundet.no av en planlagt
+// GitHub-jobb, se scripts/update-arrangementer.mjs. Brukes på forsiden og /aktuelt.
+import arrangementData from '../data/arrangementer.json';
+import { manedKort, periode } from '../utils/arrangement.ts';
+
+interface Props { antall: number }
+const { antall } = Astro.props;
+
+// sluttdato finnes bare på arrangementer som går over flere dager.
+type Arrangement = typeof arrangementData.arrangementer[number] & { sluttdato?: string };
+
+// Passerte arrangementer filtreres bort også her, i tilfelle jobben har stått.
+const idag = new Date(); idag.setHours(0, 0, 0, 0);
+const arrangementer = (arrangementData.arrangementer as Arrangement[])
+  .filter(a => new Date(a.dato) >= idag)
+  .slice(0, antall);
+---
+{arrangementer.length > 0 ? (
+  <div class="arr-liste">
+    {arrangementer.map(a => (
+      <a href={a.url} target="_blank" rel="noopener noreferrer" class="arr-item" data-fra={a.dato} data-til={a.sluttdato ?? a.dato}>
+        <span class="arr-dato" aria-hidden="true">
+          <span class="arr-mnd">{manedKort(a.dato, 'nb-NO')}</span>
+          <span class="arr-dag">{new Date(a.dato).getDate()}</span>
+        </span>
+        <span class="arr-body">
+          <span class={`arr-type${a.type === 'Konferanse' ? ' arr-type--konf' : ''}`} data-en={a.type === 'Konferanse' ? 'Conference' : 'Course'}>{a.type}</span>
+          <b class="arr-tittel">{a.tittel} ↗</b>
+          <span class="muted arr-meta"><span class="arr-periode">{periode(a.dato, a.sluttdato ?? a.dato, 'nb-NO')}</span>{a.sted ? ` · ${a.sted}` : ''}</span>
+        </span>
+      </a>
+    ))}
+  </div>
+) : (
+  <p class="muted" data-en="No upcoming courses or conferences registered right now.">Ingen kommende kurs eller konferanser registrert akkurat nå.</p>
+)}
+
+<script>
+  import { locale, paSprakendring } from '../i18n/klient.ts';
+  import { manedKort, periode } from '../utils/arrangement.ts';
+
+  paSprakendring(() => {
+    document.querySelectorAll<HTMLElement>('.arr-item').forEach(el => {
+      const { fra, til } = el.dataset;
+      if (!fra || !til) return;
+      el.querySelector('.arr-mnd')!.textContent = manedKort(fra, locale());
+      el.querySelector('.arr-periode')!.textContent = periode(fra, til, locale());
+    });
+  });
+</script>

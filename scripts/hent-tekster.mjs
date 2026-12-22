@@ -17,14 +17,22 @@
 // opp i språkvelgeren av seg selv når dekningen er høy nok (se src/i18n/sprak.ts).
 //
 // Scriptet oppdaterer også ANTALL_TEKSTER i sprak.ts, som dekningen regnes ut fra.
+//
+//   npm run tekster -- --sjekk
+//
+// Kontrollerer ordbøkene uten å skrive noe. Feiler på det som er ødelagt (nøkler
+// som aldri kan treffe, plassholdere, lenker og HTML som er skrevet feil), men
+// advarer bare om det som mangler — en vanlig tekstendring skal ikke stoppe
+// noe. Kjøres av build-check.yml og, uten å kunne stoppe, av deploy.yml.
 
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync, mkdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { nokkel as normaliser } from '../src/i18n/nokkel.js'; // samme regel som i nettleseren
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROT = join(__dirname, '..');
-const DIST = join(ROT, 'dist');
+const DIST = process.env.DIST || join(ROT, 'dist'); // DIST=… for å sjekke et bygg som ligger et annet sted
 const ORDBOK = join(ROT, 'src', 'i18n', 'ordbok');
 
 if (!existsSync(DIST)) {
@@ -41,21 +49,6 @@ function htmlFiler(katalog) {
   });
 }
 
-// Astros scope-hash (data-astro-cid-…) endres når stilene i komponenten
-// endres. Den må ikke bli en del av ordboknøkkelen.
-// Myk bindestrek og hardt mellomrom står som entiteter i HTML-kilden, men
-// kjøretiden ser dem som tegn via innerHTML. Begge gjøres om til det samme,
-// ellers kan tekst med &shy; eller &nbsp; aldri slås opp i ordboka.
-// MERK rekkefølgen: &amp; avkodes SIST. Gjøres den først, blir teksten
-// «&amp;shy;» (som skal vise «&shy;») til «&shy;» og deretter strippet som myk
-// bindestrek — dobbel avkoding, og nøkkelen matcher ikke kjøretiden.
-const normaliser = s =>
-  s.replace(/\s*data-astro-cid-[\w-]+(?:="[^"]*")?/g, '')
-   .replace(/&shy;|\u00ad/g, '')
-   .replace(/&nbsp;|\u00a0/g, ' ')
-   .replace(/&amp;/g, '&')
-   .replace(/\s+/g, ' ').trim();
-
 // Avkod de HTML-entitetene Astro faktisk produserer i attributtverdier.
 const avkod = s =>
   s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&apos;/g, "'")
@@ -64,6 +57,7 @@ const avkod = s =>
 // Norsk tekst ligger som innhold i elementer med data-en (og som placeholder
 // på felt med data-en-ph). Vi henter den norske siden — den er nøkkelen.
 const tekster = new Map(); // normalisert tekst -> hvor den ble funnet
+const engelske = new Map(); // normalisert tekst -> data-en, til --sjekk
 const nostede = new Set(); // data-en inni data-en — kan ikke oversettes
 
 // Elementer uten sluttagg — de kan aldri være «foreldre» til noe.
@@ -105,6 +99,8 @@ function samle(html, fil) {
 
     const norsk = normaliser(funn.innhold);
     if (norsk) tekster.set(norsk, fil);
+    const engelsk = m[0].match(/\bdata-en=(?:"([^"]*)"|'([^']*)')/i);
+    engelske.set(norsk, avkod(engelsk[1] ?? engelsk[2]));
 
     // Et data-en inni et annet data-en kan ikke oversettes: når forelderen får
     // ny innerHTML, forsvinner barnet fra DOM-en før det rekker å bli byttet.
@@ -211,9 +207,85 @@ if (nbBlokk) {
 // Enkelte plassholdere bærer et i18n-nøkkelnavn som verdi (settes av JS ved
 // oppstart). De skal ikke oversettes.
 const erNokkelnavn = t => /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(t);
-for (const t of [...tekster.keys()]) if (erNokkelnavn(t)) tekster.delete(t);
+// Rene tegn («…», «—») trenger heller ingen oversettelse.
+const utenBokstaver = t => !/\p{L}/u.test(t);
+for (const t of [...tekster.keys()]) if (erNokkelnavn(t) || utenBokstaver(t)) tekster.delete(t);
 
 const alle = [...tekster.keys()].sort((a, b) => a.localeCompare(b, 'nb'));
+
+if (process.argv.includes('--sjekk')) process.exit(sjekk() ? 0 : 1);
+
+// ── Kontroll (--sjekk) ───────────────────────────────────────────────
+function sjekk() {
+  const feil = [];
+  const advarsler = [];
+
+  const funn = (s, re) => [...new Set(Array.from(s.matchAll(re), m => m[1] ?? m[0]))].sort().join(' ');
+  const plassholdere = s => funn(s, /\{\w+\}/g);
+  const lenker = s => funn(s, /\bhref=["']([^"']*)["']/g);
+  const tagger = s => funn(s.toLowerCase(), /<\/?[a-z][a-z0-9]*/g);
+  // Tusenskille fjernes («1 050» = «1,050»), og norske mil regnes om til km.
+  // «1. mai» skrives uten tall på noen språk, så de tekstene hoppes over.
+  const tall = s => funn(
+    s.replace(/<[^>]*>/g, ' ')
+      .replace(/(\d+)(?:,(\d))? mil\b/g, (_, hele, desimal = '0') => `${Number(hele + desimal)} km`)
+      .replace(/(\d)[\s.,](?=\d{3}(?!\d))/g, '$1'),
+    /\d+/g);
+  const ulikeTall = (norsk, annet) => !norsk.includes('1. mai') && tall(norsk) !== tall(annet);
+  const kort = s => (s.length > 70 ? `${s.slice(0, 70)}…` : s);
+
+  for (const fil of readdirSync(ORDBOK).filter(f => f.endsWith('.json') && !f.startsWith('_'))) {
+    let ordbok, publisert;
+    try {
+      ordbok = JSON.parse(readFileSync(join(ORDBOK, fil), 'utf8'));
+      publisert = JSON.parse(readFileSync(join(ROT, 'public', 'i18n', fil), 'utf8'));
+    } catch (e) {
+      feil.push(`${fil}: kan ikke leses (${e.message})`);
+      continue;
+    }
+
+    let upublisert = 0;
+    for (const [norsk, oversatt] of Object.entries(ordbok)) {
+      const meld = (hvor, hva) => hvor.push(`${fil}: ${hva}: «${kort(norsk)}»`);
+      if (typeof oversatt !== 'string') { meld(feil, 'oversettelsen er ikke en tekst'); continue; }
+      if (norsk !== normaliser(norsk)) {
+        meld(feil, 'nøkkelen har doble mellomrom, linjeskift eller entiteter og kan aldri treffe');
+        continue;
+      }
+      if (!tekster.has(norsk) || oversatt.trim() === '') continue; // telles som manglende/utdatert under
+      if (plassholdere(norsk) !== plassholdere(oversatt)) meld(feil, 'ulike {plassholdere}');
+      if (lenker(norsk) !== lenker(oversatt)) meld(feil, 'ulike lenker');
+      if (tagger(norsk) !== tagger(oversatt)) meld(feil, 'ulik HTML');
+      if (ulikeTall(norsk, oversatt)) meld(advarsler, 'ulike tall');
+      if (publisert[norsk] !== oversatt) upublisert++;
+    }
+    if (upublisert) feil.push(`${fil}: ${upublisert} oversettelse(r) er ikke kopiert til public/i18n/ — kjør \`npm run tekster\``);
+
+    const mangler = alle.filter(t => !ordbok[t]?.trim());
+    if (mangler.length) advarsler.push(`${fil}: ${mangler.length} tekst(er) mangler og vises på norsk, bl.a. «${kort(mangler[0])}»`);
+    const utdaterte = Object.keys(ordbok).filter(k => !tekster.has(k)).length;
+    if (utdaterte) advarsler.push(`${fil}: ${utdaterte} tekst(er) finnes ikke lenger på siden`);
+  }
+
+  // Engelsk står i sidene, ikke i en ordbok. Avvik her kommer av vanlig
+  // tekstredigering, så de gir bare advarsel.
+  for (const [norsk, engelsk] of engelske) {
+    if (lenker(norsk) !== lenker(engelsk)) advarsler.push(`engelsk: ulike lenker: «${kort(norsk)}»`);
+    if (ulikeTall(norsk, engelsk)) advarsler.push(`engelsk: ulike tall: «${kort(norsk)}»`);
+  }
+
+  const vis = (tittel, linjer) => {
+    if (linjer.length) console.log(`\n  ${tittel}\n${linjer.map(l => `   • ${l}`).join('\n')}`);
+  };
+  vis('⚠ Advarsler (stopper ikke):', advarsler);
+  vis('✖ Feil:', feil);
+  console.log(feil.length ? '' : `\n✓ Ingen feil i ordbøkene (${alle.length} tekster).\n`);
+  // Synlig på kjøringens forside i GitHub Actions
+  if (process.env.GITHUB_ACTIONS && advarsler.length) {
+    console.log(`::warning title=Oversettelser::${advarsler.length} ting å se på — åpne loggen for «Kontroller oversettelsene».`);
+  }
+  return feil.length === 0;
+}
 
 // ── Skriv malen ──────────────────────────────────────────────────────
 const mal = Object.fromEntries(alle.map(t => [t, '']));

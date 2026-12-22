@@ -1,0 +1,10 @@
+{
+  "name": "nettlesertest",
+  "private": true,
+  "description": "Egen pakke, så npm ci i utrullingen slipper å hente Playwright. Se uu.mjs.",
+  "type": "module",
+  "dependencies": {
+    "axe-core": "^4.14.1",
+    "playwright": "^1.62.0"
+  }
+}

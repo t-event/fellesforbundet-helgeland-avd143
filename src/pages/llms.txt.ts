@@ -6,6 +6,7 @@
 
 import type { APIRoute } from 'astro';
 import { PRISER, KONTAKT, UMBUKTA, ELSVATN_INATUR_URL } from '../config';
+import { AKTIVE_SPRAK } from '../i18n/sprak';
 
 const SIDER: { sti: string; navn: string; beskrivelse: string }[] = [
   { sti: '/', navn: 'Forsiden', beskrivelse: 'Oversikt over avdelingen, aktuelle saker og hytteutleie.' },
@@ -13,7 +14,7 @@ const SIDER: { sti: string; navn: string; beskrivelse: string }[] = [
   { sti: '/lonn-tariff/', navn: 'Lønn og tariff', beskrivelse: 'Tariffavtaler, lønnsoppgjør og rettigheter i arbeidslivet.' },
   { sti: '/tillitsvalgte/', navn: 'Tillitsvalgte', beskrivelse: 'Avdelingsstyret, utvalg, ansatte og kontaktinfo.' },
   { sti: '/om-oss/', navn: 'Om oss', beskrivelse: 'Hvem avdeling 143 er, hvor vi jobber og hva vi står for.' },
-  { sti: '/aktuelt/', navn: 'Aktuelt', beskrivelse: 'Kurs, konferanser og arrangementer i Nordland.' },
+  { sti: '/aktuelt/', navn: 'Aktuelt', beskrivelse: 'Kurs og konferanser i regi av Fellesforbundet, og nytt fra avdelingen.' },
   { sti: '/kontakt/', navn: 'Kontakt', beskrivelse: 'Kontaktskjema, telefon, e-post, adresse og åpningstider.' },
   { sti: '/nyttige-lenker/', navn: 'Nyttige lenker', beskrivelse: 'Lenker til Fellesforbundet, LO, lovverk og medlemsfordeler.' },
   { sti: '/hytter/', navn: 'Hytteutleie', beskrivelse: 'Oversikt over avdelingens hytter, priser og booking.' },
@@ -31,14 +32,17 @@ export const GET: APIRoute = ({ site }) => {
   const rot = (site?.toString() ?? '').replace(/\/$/, '') + base;
   const url = (sti: string) => rot + sti;
 
+  const andreSprak = AKTIVE_SPRAK.filter((s) => s.kode !== 'nb').map((s) => s.navn).join(', ');
+
   const tekst = `# Fellesforbundet Helgeland avd. 143
 
 > Fagforening for arbeidsfolk på Helgeland. Avdeling 143 organiserer medlemmer
 > i industri, bygg, transport og service — fra Mo i Rana og innlandet til
 > Helgelandskysten. Nettstedet dekker medlemskap, lønn og tariff, tillitsvalgt-
-> arbeid, arrangementer, og utleie av avdelingens hytter til medlemmer.
+> arbeid, arrangementer, og utleie av avdelingens to hytter.
 
-Nettstedet er på norsk, med engelsk oversettelse tilgjengelig i grensesnittet.
+Nettstedet er på norsk. I språkvelgeren finnes også: ${andreSprak}.
+Den norske teksten er den offisielle.
 Innholdet er offisiell informasjon fra avdelingen. Fellesforbundet sentralt
 finnes på https://www.fellesforbundet.no — denne siden gjelder kun avd. 143.
 
@@ -48,13 +52,14 @@ ${SIDER.map((s) => `- [${s.navn}](${url(s.sti)}): ${s.beskrivelse}`).join('\n')}
 
 ## Hytteutleie
 
-Avdelingen leier ut hytter til medlemmer. Booking skjer via skjema på nettsiden;
-den er ikke en kommersiell utleieportal, og betaling skjer ved bankoverføring
-til avdelingen (kontonummer oppgis ved bekreftet booking).
+Avdelingen har to hytter med ulike regler for hvem som kan leie:
 
-- Hytte i Umbukta: ${UMBUKTA.sengeplasser} sengeplasser, ${UMBUKTA.soverom}.
-  Ledige datoer vises i kalender på ${url('/umbukta/')}.
-- Hytte i Øvre Elsvatn (Hattfjelldal): leies ut via Inatur, ${ELSVATN_INATUR_URL}
+- Hytte i Umbukta: bare for medlemmer av LO-forbund. ${UMBUKTA.sengeplasser} sengeplasser,
+  ${UMBUKTA.soverom}. Ledige datoer vises i kalender på ${url('/umbukta/')}.
+  Forespørsel sendes via skjema på nettsiden, og avdelingen bekrefter. Betaling
+  skjer ved bankoverføring til avdelingen.
+- Hytte i Øvre Elsvatn (Hattfjelldal): åpen for alle. Leies ikke ut i desember og
+  januar. Bookes via Inatur, ${ELSVATN_INATUR_URL}
 
 Priser per døgn for Umbukta, avhengig av medlemskap:
 
@@ -62,9 +67,8 @@ Priser per døgn for Umbukta, avhengig av medlemskap:
 - Medlem i Fellesforbundet (annen avdeling): ${PRISER.FF} kr
 - Medlem i annet LO-forbund: ${PRISER.ANNET_LO} kr
 
-Utleie er forbeholdt medlemmer av LO-forbund. I påsken fordeles periodene ved
-loddtrekning i stedet for førstemann-til-mølla; påmelding skjer på nettsiden når
-loddtrekningen er åpen.
+I påsken fordeles periodene i Umbukta ved loddtrekning i stedet for
+førstemann-til-mølla; påmelding skjer på nettsiden når loddtrekningen er åpen.
 
 ## Kontakt
 

@@ -12,9 +12,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       Informasjonskapsler (cookies)
     </h1>
     <div style="display:flex; flex-direction:column; gap:24px; font-size:16px; line-height:1.75; color:var(--tekst-dempet);">
-      <p data-en="This website uses very few cookies and no advertising. We only load embedded content from Facebook and Google Maps if you accept all cookies.">
-        Denne nettsiden bruker svært få informasjonskapsler, og ingen reklame. Vi laster kun innebygd
-        innhold fra Facebook og Google Maps dersom du godtar alle informasjonskapsler.
+      <p data-en="This website uses very few cookies and no advertising. We load content from Facebook and Google Maps only if you accept it.">
+        Denne nettsiden bruker svært få informasjonskapsler, og ingen reklame. Vi laster innhold fra Facebook
+        og Google Maps bare hvis du godtar det.
       </p>
 
       <h2 class="h3" data-en="Necessary cookies">Nødvendige informasjonskapsler</h2>
@@ -33,27 +33,43 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           <tbody>
             <tr style="border-bottom:1px solid var(--kantlinje);">
               <td style="padding:12px 8px;"><code>lang</code></td>
-              <td style="padding:12px 8px;" data-en="Stores your chosen language (NO/EN)">Lagrer valgt språk (NO/EN)</td>
+              <td style="padding:12px 8px;" data-en="Stores the language you have chosen">Lagrer språket du har valgt</td>
               <td style="padding:12px 8px;" data-en="Until you delete it">Inntil du sletter den</td>
             </tr>
-            <tr>
+            <tr style="border-bottom:1px solid var(--kantlinje);">
               <td style="padding:12px 8px;"><code>samtykke</code></td>
-              <td style="padding:12px 8px;" data-en="Stores your cookie choice (all / necessary)">Lagrer cookie-valget ditt (alle / nødvendige)</td>
-              <td style="padding:12px 8px;" data-en="Until you delete it">Inntil du sletter den</td>
+              <td style="padding:12px 8px;" data-en="Stores whether you have accepted Google Maps and Facebook, and when">Lagrer om du har godtatt Google Maps og Facebook, og når</td>
+              <td style="padding:12px 8px;" data-en="We ask again after one year">Vi spør på nytt etter ett år</td>
+            </tr>
+            <tr style="border-bottom:1px solid var(--kantlinje);">
+              <td style="padding:12px 8px; overflow-wrap:anywhere;"><code>sprak-notis-lukket</code></td>
+              <td style="padding:12px 8px;" data-en="Remembers that you have closed the language notice">Husker at du har lukket språknotisen</td>
+              <td style="padding:12px 8px;" data-en="Until you close the tab">Til du lukker fanen</td>
+            </tr>
+            <tr>
+              <td style="padding:12px 8px; overflow-wrap:anywhere;"><code>booking-kvittering</code></td>
+              <td style="padding:12px 8px;" data-en="Shows the receipt after a booking request: name, dates, amount and payment reference">Viser kvitteringen etter en bookingforespørsel: navn, datoer, beløp og betalingsreferanse</td>
+              <td style="padding:12px 8px;" data-en="Until you close the tab">Til du lukker fanen</td>
             </tr>
           </tbody>
         </table>
       </div>
 
+      <h2 class="h3" data-en="Spam protection in the forms (hCaptcha)">Spamvern i skjemaene (hCaptcha)</h2>
+      <p style="margin-top:-12px;"
+         data-en="When you start using a form, hCaptcha loads to tell people from bots. It sets its own cookie, <code>__cf_bm</code>, on hcaptcha.com. If you only read the page, nothing is loaded from hCaptcha.">
+        Når du begynner å bruke et skjema, lastes hCaptcha for å skille mennesker fra roboter. Det setter en
+        egen informasjonskapsel, <code>__cf_bm</code>, på hcaptcha.com. Leser du bare sida, lastes ingenting
+        fra hCaptcha.
+      </p>
 
       <h2 class="h3" data-en="Embedded content (Facebook and Google Maps)">Innebygd innhold (Facebook og Google Maps)</h2>
       <p style="margin-top:-12px;"
-         data-en="On the news page we can embed the branch's latest Facebook posts, and on the contact and cabin pages we can embed a map from Google Maps. This third-party content sets the providers' own cookies, which may be used for tracking. It is therefore loaded only if you choose «Accept all» — shown as a placeholder with an «Accept & show» button until then. If you choose «Necessary only», neither Facebook, Google Maps nor their cookies are loaded.">
-        På aktuelt-sida kan vi bygge inn avdelingens siste Facebook-innlegg, og på kontakt- og hyttesidene
-        kan vi bygge inn et kart fra Google Maps. Dette tredjepartsinnholdet setter leverandørenes egne
-        informasjonskapsler, som kan brukes til sporing. Det lastes derfor kun hvis du velger «Godta alle»
-        — fram til da vises en plassholder med en «godta og vis»-knapp. Velger du «Bare nødvendige», lastes
-        verken Facebook, Google Maps eller deres informasjonskapsler.
+         data-en="The news page can show the branch's latest Facebook posts, and the contact and cabin pages can show maps from Google Maps. Meta and Google then set their own cookies, which may be used for tracking. Until you accept, only a box with a button is shown. The button in the map applies only to maps, and the button at the posts only to Facebook. «Accept all» applies to both. If you choose «Necessary only», neither is loaded.">
+        Aktuelt-sida kan vise avdelingens siste Facebook-innlegg, og kontakt- og hyttesidene kan vise kart
+        fra Google Maps. Meta og Google setter da egne informasjonskapsler, som kan brukes til sporing. Før du
+        godtar, vises bare en boks med en knapp. Knappen i kartet gjelder bare kart, og knappen ved innleggene
+        bare Facebook. «Godta alle» gjelder begge. Velger du «Bare nødvendige», lastes ingen av dem.
       </p>
 
       <div class="card card-pad" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;">
@@ -63,12 +79,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
             Åpne cookie-banneret på nytt for å endre eller trekke tilbake samtykket.
           </p>
         </div>
-        <button class="btn btn-secondary" type="button" onclick="window.visCookieBanner && window.visCookieBanner()" data-en="Change cookie consent">Endre samtykke</button>
+        <button class="btn btn-secondary" type="button" data-endre-samtykke data-en="Change cookie consent">Endre samtykke</button>
       </div>
 
       <p>
         <span data-en="You can also delete cookies in your browser settings at any time. Read more in our ">Du kan også slette cookies i nettleserinnstillingene dine når som helst.
-        Les mer i vår </span><a href={`${base}/personvern`} class="btn-link" data-en="privacy policy">personvernerklæring</a>.
+        Les mer i vår </span><a href={`${base}/personvern/`} class="btn-link" data-en="privacy policy">personvernerklæring</a>.
       </p>
     </div>
   </div>

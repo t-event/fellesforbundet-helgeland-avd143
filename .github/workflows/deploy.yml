@@ -5,10 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Bare lesetilgang som standard. Build-jobben kjører npm-pakker fra andre, og
+# skal ikke ha rett til å publisere. Det har deploy-jobben alene.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -19,12 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Sjekk ut kode
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # npm-pakkene trenger ikke repo-innloggingen
 
       - name: Sett opp Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version-file: .node-version
           cache: 'npm'
 
       - name: Installer avhengigheter
@@ -41,14 +43,23 @@ jobs:
           BASE: /
           PUBLIC_WEB3FORMS_KEY: ${{ secrets.WEB3FORMS_KEY }}
 
+      # Bare varsel her: en manglende eller skjev oversettelse skal ikke stoppe
+      # utrullingen. Den samme kontrollen er streng i build-check.yml.
+      - name: Kontroller oversettelsene (stopper ikke)
+        run: npm run tekster -- --sjekk
+        continue-on-error: true
+
       - name: Last opp Pages-artefakt
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
@@ -58,7 +69,7 @@ jobs:
       # venter vi litt og prøver én gang til. Jobben feiler bare hvis BEGGE feiler.
       - name: Deploy til GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         continue-on-error: true
 
       - name: Vent før nytt forsøk
@@ -68,4 +79,39 @@ jobs:
       - name: Deploy til GitHub Pages (forsøk 2)
         id: deployment_retry
         if: steps.deployment.outcome == 'failure'
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # Samme varsel som datajobbene: ÉN sak ved feil, og den lukkes av seg selv når
+  # utrullingen virker igjen. Egen jobb, så byggfeil fanges og issues: write ikke
+  # gis til resten. En avbrutt kjøring (nyere utrulling overtok) er ikke en feil.
+  varsle:
+    needs: [build, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITTEL: 'Automatisk jobb feiler: Bygg og deploy'
+      KJORING: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Varsle om feil (åpne sak)
+        if: contains(needs.*.result, 'failure')
+        run: |
+          nr=$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$TITTEL\") | .number" | head -1)
+          if [ -z "$nr" ]; then
+            gh issue create --title "$TITTEL" --assignee t-event --body "Utrullingen av nettsida feilet: $KJORING
+
+          Forrige versjon av sida ligger fortsatt ute, men nye endringer og nye opptatte datoer vises ikke. Prøv «Re-run all jobs» på kjøringen først — feilen er ofte forbigående hos GitHub Pages.
+
+          Saken lukkes automatisk når utrullingen går grønt igjen. Se VEDLIKEHOLD.md for feilsøking."
+          fi
+
+      - name: Lukk varsel når utrullingen virker igjen
+        if: needs.deploy.result == 'success'
+        run: |
+          nr=$(gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$TITTEL\") | .number" | head -1)
+          if [ -n "$nr" ]; then
+            gh issue close "$nr" --comment "Virker igjen: $KJORING"
+          fi

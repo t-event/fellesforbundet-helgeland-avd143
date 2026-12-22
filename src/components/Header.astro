@@ -9,35 +9,42 @@ const MIN_SIDE = 'https://minside.fellesforbundet.no';
 // Full meny (åpnes av «Meny») som flerkolonne-megameny — fellesforbundet.no-stil.
 const megaKolonner = [
   { tittel: 'Medlem', en: 'Member', lenker: [
-    { href: '/bli-medlem',     label: 'Bli medlem',     en: 'Join' },
-    { href: '/lonn-tariff',    label: 'Lønn & tariff',  en: 'Pay & agreements' },
-    { href: '/tillitsvalgte',  label: 'Tillitsvalgte',  en: 'Shop stewards' },
-    { href: '/nyttige-lenker', label: 'Nyttige lenker', en: 'Useful links' },
+    { href: '/bli-medlem/',     label: 'Bli medlem',     en: 'Join' },
+    { href: '/lonn-tariff/',    label: 'Lønn & tariff',  en: 'Pay & agreements' },
+    { href: '/tillitsvalgte/',  label: 'Tillitsvalgte',  en: 'Shop stewards' },
+    { href: '/nyttige-lenker/', label: 'Nyttige lenker', en: 'Useful links' },
   ] },
   { tittel: 'Avdelingen', en: 'The branch', lenker: [
-    { href: '/om-oss',  label: 'Om oss',      en: 'About us' },
-    { href: '/aktuelt', label: 'Aktuelt',     en: 'News' },
-    { href: '/kontakt', label: 'Kontakt',     en: 'Contact' },
+    { href: '/om-oss/',  label: 'Om oss',      en: 'About us' },
+    { href: '/aktuelt/', label: 'Aktuelt',     en: 'News' },
+    { href: '/kontakt/', label: 'Kontakt',     en: 'Contact' },
     { href: MIN_SIDE,   label: 'Min Side ↗',  en: 'My Page ↗', external: true },
   ] },
   { tittel: 'Hytteutleie', en: 'Cabin rental', lenker: [
-    { href: '/hytter',          label: 'Begge hyttene',          en: 'Both cabins' },
-    { href: '/umbukta',         label: 'Hytte i Umbukta',        en: 'Umbukta cabin' },
+    { href: '/hytter/',          label: 'Begge hyttene',          en: 'Both cabins' },
+    { href: '/umbukta/',         label: 'Hytte i Umbukta',        en: 'Umbukta cabin' },
     { href: ELSVATN_INATUR_URL, label: 'Hytte i Øvre Elsvatn ↗', en: 'Øvre Elsvatn cabin ↗', external: true },
-    { href: '/turtips',         label: 'Turtips Umbukta',        en: 'Hiking tips (Umbukta)' },
-    { href: '/hjelp',           label: 'Hjelp – hytteutleie',    en: 'Help – cabin rental' },
+    { href: '/turtips/',         label: 'Turtips Umbukta',        en: 'Hiking tips (Umbukta)' },
+    { href: '/hjelp/',           label: 'Hjelp – hytteutleie',    en: 'Help – cabin rental' },
   ] },
 ] as any[];
 
 // Synlige snarveier i hovedraden (skjules på smale skjermer — da brukes «Meny»).
 const snarveier = [
-  { href: '/bli-medlem', label: 'Bli medlem',  en: 'Join' },
-  { href: '/hytter',     label: 'Hytteutleie', en: 'Cabin rental' },
-  { href: '/aktuelt',    label: 'Aktuelt',     en: 'News' },
-  { href: '/kontakt',    label: 'Kontakt',     en: 'Contact' },
+  { href: '/bli-medlem/', label: 'Bli medlem',  en: 'Join' },
+  { href: '/hytter/',     label: 'Hytteutleie', en: 'Cabin rental' },
+  { href: '/aktuelt/',    label: 'Aktuelt',     en: 'News' },
+  { href: '/kontakt/',    label: 'Kontakt',     en: 'Contact' },
 ];
 
-const currentPath = Astro.url.pathname.replace(base, '').replace(/\/$/, '') || '/';
+// Adressene har alltid skråstrek til slutt, både her og i lenkene (se astro.config.mjs).
+const currentPath = Astro.url.pathname.replace(base, '');
+
+// 'page' = nøyaktig denne sida. 'true' = sida ligger under dette menypunktet.
+const hytteSider = ['/umbukta/', '/turtips/', '/hjelp/', '/vilkar/'];
+const denneSida = (href: string) => (currentPath === href ? 'page' : undefined);
+const denneDelen = (href: string) =>
+  denneSida(href) ?? (href === '/hytter/' && hytteSider.includes(currentPath) ? 'true' : undefined);
 ---
 
 <header class="site-header" role="banner">
@@ -45,8 +52,8 @@ const currentPath = Astro.url.pathname.replace(base, '').replace(/\/$/, '') || '
   <div class="topbar">
     <div class="container topbar-inner">
       <nav class="topbar-nav" aria-label="Avdelings-snarveier" data-en-aria="Branch shortcuts">
-        <a href={`${base}/om-oss`} class={currentPath === '/om-oss' ? 'active' : ''} data-en="About the branch">Om avdelingen</a>
-        <a href={`${base}/tillitsvalgte`} class={currentPath === '/tillitsvalgte' ? 'active' : ''} data-en="Shop stewards">Tillitsvalgte</a>
+        <a href={`${base}/om-oss/`} class={denneSida('/om-oss/') && 'active'} aria-current={denneSida('/om-oss/')} data-en="About the branch">Om avdelingen</a>
+        <a href={`${base}/tillitsvalgte/`} class={denneSida('/tillitsvalgte/') && 'active'} aria-current={denneSida('/tillitsvalgte/')} data-en="Shop stewards">Tillitsvalgte</a>
         {/* Min side = Fellesforbundets medlemsportal (medlemskort, kontingent,
             egne opplysninger). Den eneste topp-lenken som også vises på mobil. */}
         <a href={MIN_SIDE} class="topbar-minside" target="_blank" rel="noopener noreferrer">
@@ -72,9 +79,9 @@ const currentPath = Astro.url.pathname.replace(base, '').replace(/\/$/, '') || '
             type="button"
             id="lang-knapp"
             class="lang-knapp"
-            aria-haspopup="listbox"
             aria-expanded="false"
-            aria-label="Velg språk / Choose language"
+            aria-controls="lang-liste"
+            aria-label="Norsk – Velg språk / Choose language"
           >
             <span class="lang-knapp-flagg" id="lang-knapp-flagg"><Flagg kode="nb" /></span>
             <span class="lang-knapp-navn" id="lang-knapp-navn">Norsk</span>
@@ -82,10 +89,10 @@ const currentPath = Astro.url.pathname.replace(base, '').replace(/\/$/, '') || '
               <path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
-          <ul class="lang-liste" id="lang-liste" role="listbox" aria-labelledby="lang-knapp" hidden>
+          <ul class="lang-liste" id="lang-liste" hidden>
             {AKTIVE_SPRAK.map(s => (
-              <li role="none">
-                <button type="button" role="option" data-lang={s.kode} aria-selected={s.kode === 'nb' ? 'true' : 'false'} lang={s.htmlLang}>
+              <li>
+                <button type="button" data-lang={s.kode} aria-current={s.kode === 'nb' ? 'true' : undefined} lang={s.htmlLang}>
                   <Flagg kode={s.kode} />
                   <span>{s.navn}</span>
                 </button>
@@ -106,13 +113,12 @@ const currentPath = Astro.url.pathname.replace(base, '').replace(/\/$/, '') || '
     <div class="nav-right">
       <nav class="nav-shortcuts" aria-label="Hurtiglenker" data-en-aria="Quick links">
         {snarveier.map(l => (
-          <a href={`${base}${l.href}`} class={currentPath === l.href ? 'active' : ''} data-en={l.en}>{l.label}</a>
+          <a href={`${base}${l.href}`} class={denneDelen(l.href) && 'active'} aria-current={denneDelen(l.href)} data-en={l.en}>{l.label}</a>
         ))}
       </nav>
       <button
         class="meny-btn"
         id="nav-toggle"
-        aria-label="Åpne meny" data-en-aria="Open menu"
         aria-expanded="false"
         aria-controls="nav-mobile"
       >
@@ -141,7 +147,8 @@ const currentPath = Astro.url.pathname.replace(base, '').replace(/\/$/, '') || '
             <li>
               <a
                 href={l.external ? l.href : `${base}${l.href}`}
-                class={!l.external && currentPath === l.href ? 'active' : ''}
+                class={denneSida(l.href) && 'active'}
+                aria-current={denneSida(l.href)}
                 data-en={l.en}
                 target={l.external ? '_blank' : undefined}
                 rel={l.external ? 'noopener noreferrer' : undefined}

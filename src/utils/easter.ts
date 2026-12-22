@@ -34,11 +34,17 @@ function addDays(date: Date, days: number): Date {
 }
 
 // ISO-dato-streng (YYYY-MM-DD) uten tidssone-forskyving
-function isoDate(d: Date): string {
+export function isoDate(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
+}
+
+// Dagens dato i Norge (YYYY-MM-DD). Fristen er norsk tid, også for den som er i
+// utlandet eller har feil tidssone på maskinen. Svensk format er ISO-format.
+function norskDato(naa: Date): string {
+  return naa.toLocaleDateString('sv-SE', { timeZone: 'Europe/Oslo' });
 }
 
 export interface EasterPeriods {
@@ -52,7 +58,7 @@ export interface EasterPeriods {
   p2End: Date;   // Påskedag + 1 (2. påskedag)
   // Alle datoer som skal vises som «loddtrekning» i kalenderen (P1 + P2)
   allDates: string[];
-  // Tre uker før påske = påmeldingsfrist
+  // Tre uker før påske = siste dag man kan melde seg på (til kl. 23:59:59 norsk tid)
   registrationDeadline: Date;
   // Påmeldingsstart = 1. oktober året før
   registrationStart: Date;
@@ -100,25 +106,28 @@ export function getEasterDatesRange(fromYear: number, toYear: number): Map<strin
 // Returnerer påskeperiodene som er relevante å vise nå (inneværende eller neste år).
 // Prioriterer neste år hvis vi er etter påske i inneværende år.
 export function getRelevantEaster(now: Date = new Date()): EasterPeriods {
-  const year = now.getFullYear();
+  const idag = norskDato(now);
+  const year = Number(idag.slice(0, 4));
   const thisYear = getEasterPeriods(year);
   // Hvis vi er etter 2. påskedag, bruk neste år
-  if (now > thisYear.p2End) {
+  if (idag > isoDate(thisYear.p2End)) {
     return getEasterPeriods(year + 1);
   }
   return thisYear;
 }
 
-// Er vi i registreringsvinduet? (Mellom 1. okt. og 3 uker før påske)
+// Er vi i registreringsvinduet? (Fra 1. okt. til og med fristdagen.) Hele datoer
+// sammenlignes, så skjemaet er åpent ut den datoen som vises på sida.
 export function isEasterRegistrationOpen(now: Date = new Date()): boolean {
   const ep = getRelevantEaster(now);
-  return now >= ep.registrationStart && now < ep.registrationDeadline;
+  const idag = norskDato(now);
+  return idag >= isoDate(ep.registrationStart) && idag <= isoDate(ep.registrationDeadline);
 }
 
 // Er loddtrekning-seksjonen synlig? (Mellom 1. okt. og etter 2. påskedag)
 export function isEasterSectionVisible(now: Date = new Date()): boolean {
   const ep = getRelevantEaster(now);
-  return now >= ep.registrationStart;
+  return norskDato(now) >= isoDate(ep.registrationStart);
 }
 
 // Formater dato til norsk kort format: «27. mars»

@@ -3,13 +3,30 @@
    ============================================================ */
 /* Inter — selv-hostet (variabel woff2, latin-subset dekker æ/ø/å).
    Erstatter ekstern Google Fonts-@import: raskere, ingen build-/runtime-
-   avhengighet av nett, og ingen IP-deling med Google (personvern). */
+   avhengighet av nett, og ingen IP-deling med Google (personvern).
+   Begge fontene ligger i to filer: «latin» dekker norsk og engelsk, «latin-ext»
+   har bokstavene polsk, rumensk, litauisk og latvisk trenger i tillegg (ą, ș, ė,
+   ķ …). unicode-range gjør at nettleseren bare henter latin-ext når sida faktisk
+   viser slike tegn. Filene er de offisielle utsnittene fra @fontsource-variable. */
 @font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
   src: url('../fonts/inter-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../fonts/inter-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 /* Space Grotesk (variabel, self-hostet) — display-/overskriftsfont. Fri
@@ -21,6 +38,19 @@
   font-weight: 300 700;
   font-display: swap;
   src: url('../fonts/space-grotesk-latin.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Space Grotesk Variable';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('../fonts/space-grotesk-latin-ext.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 /* Tailwind er fjernet (Astro 6 droppet @astrojs/tailwind, og siden brukte ingen
@@ -45,6 +75,9 @@
   --tekst-svak:  #6b6b76;
   --flate:       #f6f6f8;
   --kantlinje:   #E9E9E9;
+  /* Ramme på skjemafelt: 4,5:1 mot hvitt (kravet er 3:1). --kantlinje er for lys
+     til å vise hvor et felt er, men passer til kort og skillelinjer. */
+  --feltkant:    #767680;
   --font: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-display: 'Space Grotesk Variable', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
@@ -79,10 +112,14 @@ input, select, textarea { font-family: inherit; }
    Vises kun ved tastaturnavigasjon (:focus-visible), ikke ved museklikk. */
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
 textarea:focus-visible, [tabindex]:focus-visible, summary:focus-visible {
-  outline: 3px solid var(--rod);
+  outline: 3px solid var(--fokus, var(--rod));
   outline-offset: 2px;
   border-radius: 3px;
 }
+/* Rødt på mørkeblått gir bare 2,98:1, så rammen er hvit på de mørke flatene.
+   Språklista er hvit selv om den ligger i headeren, og beholder rød ramme. */
+.site-header, .site-footer, .hero-dark, .cta-band, .cookie-banner { --fokus: var(--hvit); }
+.lang-liste { --fokus: var(--rod); }
 
 /* Respekter «reduser bevegelse»-innstillingen (tilgjengelighet). */
 @media (prefers-reduced-motion: reduce) {
@@ -97,10 +134,15 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--font-display); letter-spacing: -0
 p { margin: 0; }
 a { color: inherit; text-decoration: none; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
+/* Vanlig punktliste i løpende tekst (nullstillingen over fjerner punktene) */
+.punktliste { padding-left: 1.2em; list-style: disc; }
+.punktliste li::marker { color: var(--rod); }
 
 /* ── Layout ──────────────────────────────────────────────────── */
 .container { max-width: var(--maks-bredde); margin: 0 auto; padding: 0 24px; }
-.section    { padding: clamp(40px, 5vw, 60px) 0; }
+/* Bare topp og bunn: .section står ofte sammen med .container og må ikke
+   nullstille sidemargen dens. */
+.section    { padding-top: clamp(40px, 5vw, 60px); padding-bottom: clamp(40px, 5vw, 60px); }
 .grid       { display: grid; gap: 24px; }
 .cols-auto  { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
 /* Eksplisitt 2-kolonners grid. Egen klasse (ikke [style*="1fr 1fr"]) så det
@@ -154,7 +196,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 /* ── Badge ───────────────────────────────────────────────────── */
 .badge { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: var(--radius-pill); }
-.badge-dark  { background: var(--morkbla); color: var(--hvit); }
 .badge-green { background: var(--lysgronn); color: #2c361a; }
 .badge-gul   { background: var(--gul); color: var(--morkbla); }
 
@@ -199,18 +240,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .megameny-lenker a:hover { color: var(--rod); }
 .megameny-lenker a.active { color: var(--rod); font-weight: 700; }
 
-/* Ekstern-lenke-varsel (modal) — vises før man forlater avdelingens side */
-.ext-modal { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center; padding: 20px; }
-.ext-modal.open { display: flex; }
-.ext-modal-overlay { position: absolute; inset: 0; background: rgba(26,24,54,.55); }
-.ext-modal-box { position: relative; background: #fff; border-radius: var(--radius); max-width: 460px; width: 100%; padding: clamp(26px, 4vw, 34px); box-shadow: 0 24px 60px rgba(26,24,54,.35); }
-.ext-modal-ic { width: 46px; height: 46px; border-radius: 4px; background: #fbeceb; color: var(--rod); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
-.ext-modal-box h2 { font-family: var(--font-display); font-weight: 700; font-size: 21px; color: var(--morkbla); margin: 0 0 8px; }
-.ext-modal-box p { font-size: 15px; color: var(--tekst-dempet); line-height: 1.55; margin: 0 0 10px; }
-.ext-host { display: block; font-family: var(--font-display); font-size: 17px; color: var(--morkbla); word-break: break-all; padding: 12px 14px; background: var(--flate); border: 1px solid var(--kantlinje); border-radius: 4px; }
-.ext-actions { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
-.ext-actions .btn { flex: 1 1 auto; justify-content: center; }
-
 /* Brødsmule — «Forsiden / [side]» på undersider (fellesforbundet.no).
    Bakgrunnen matcher seksjonen rett under: gjennomsiktig (= hvit) på lyse sider,
    og navy m/hvit tekst (.brodsmule--mork) der siden åpner med mørk hero. */
@@ -242,25 +271,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .brand-lockup { height: 56px; width: auto; display: block; }
 .brand-lockup--footer { height: 50px; }
 .nav-right { display: flex; align-items: center; gap: 16px; flex-wrap: nowrap; justify-content: flex-end; }
-.nav { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
-.nav a { background: transparent; color: #cfd0e0; font-weight: 600; font-size: 14px; padding: 9px 15px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap; text-decoration: none; }
-.nav a:hover { color: #fff; }
-.nav a.active, .nav a[aria-current="page"] { background: var(--rod); color: #fff; }
-/* Nedtrekksmeny (hovedside-variant) */
-.nav-group { position: relative; display: inline-flex; }
-.nav-group-btn { display: inline-flex; align-items: center; gap: 5px; background: transparent; color: #cfd0e0; font-weight: 600; font-size: 14px; font-family: inherit; padding: 9px 15px; border: none; border-radius: 4px; cursor: pointer; white-space: nowrap; }
-.nav-group-btn:hover { color: #fff; }
-.nav-group .caret { font-size: 10px; opacity: .7; }
-/* Usynlig «bro» over mellomrommet slik at menyen ikke lukkes når musa beveger seg sakte fra knappen ned til menyen */
-.nav-group::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 14px; }
-.nav-menu { position: absolute; top: calc(100% + 8px); left: 0; min-width: 200px; background: #221f43; border: 1px solid rgba(255,255,255,.12); border-radius: 4px; padding: 8px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 14px 34px rgba(0,0,0,.35); z-index: 60; opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity .16s ease, visibility .16s ease, transform .16s ease; }
-.nav-group:hover .nav-menu, .nav-group:focus-within .nav-menu { opacity: 1; visibility: visible; transform: none; }
-.nav-menu a { display: block; color: #cfd0e0; font-weight: 600; font-size: 14px; padding: 9px 12px; border-radius: 4px; white-space: nowrap; text-decoration: none; }
-.nav-menu a:hover { color: #fff; background: rgba(255,255,255,.08); }
-.nav-menu a.active { background: var(--rod); color: #fff; }
-/* Gruppe-etikett + underpunkt i mobilmenyen */
-.nav-mobile .nav-m-label { color: var(--lysbla); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 16px 0 6px; }
-.nav-mobile a.nav-m-sub { padding-left: 16px; font-size: 16px; }
 .lang { display: flex; gap: 2px; background: rgba(255,255,255,.1); border-radius: 4px; padding: 3px; flex: none; }
 .lang button { display: flex; align-items: center; border: none; cursor: pointer; padding: 5px 7px; border-radius: 3px; background: transparent; transition: background .12s ease; }
 /* Begge flagg fyller samme avrundede rektangel (slice, ikke forvrengt) */
@@ -315,7 +325,10 @@ picture { display: contents; }
   .sprak-notis-lukk { grid-area: lukk; margin: -5px -7px 0 0; }
   .sprak-notis-knapp { grid-area: knapp; justify-self: start; padding: 7px 13px; }
 }
-@media print { .sprak-notis { display: none; } }
+/* Faste og flytende elementer legger seg oppå teksten på hvert ark */
+@media print {
+  .sprak-notis, .cookie-banner, .sticky-book, .megameny, #lightbox { display: none !important; }
+}
 
 /* Språkvelger som nedtrekksmeny (brukes når det er mer enn to språk) */
 .lang-meny { position: relative; flex: none; }
@@ -346,22 +359,12 @@ picture { display: contents; }
 }
 .lang-liste .flag { width: 20px; height: 14px; flex: none; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
 .lang-liste button:hover { background: var(--flate); }
-.lang-liste button[aria-selected="true"] { background: var(--flate); color: var(--rod); }
+.lang-liste button[aria-current="true"] { background: var(--flate); color: var(--rod); }
 
 @media (max-width: 560px) {
   .lang-knapp-navn { display: none; }
   .lang-knapp { padding: 5px 7px; gap: 5px; }
 }
-
-/* Hamburger (mobil) */
-.nav-toggle { display: none; background: none; border: none; color: #fff; cursor: pointer; padding: 8px; }
-.nav-mobile { display: none; position: fixed; inset: var(--header-h, 104px) 0 0 0; background: var(--morkbla); padding: 24px; z-index: 49; overflow-y: auto; }
-.nav-mobile.open { display: block; }
-.nav-mobile a { display: block; color: #cfd0e0; font-weight: 600; font-size: 18px; padding: 16px 0; border-bottom: 1px solid rgba(255,255,255,.1); text-decoration: none; }
-.nav-mobile a:last-child { border: none; }
-.nav-mobile a.active { color: var(--rod); }
-/* Book-knappen i mobilmenyen: full primærknapp, skal ikke arve nav-lenke-stil */
-.nav-mobile a.btn { display: flex; justify-content: center; margin-top: 20px; padding: 14px 20px; color: #fff; border: none; font-size: 16px; }
 
 /* ── Hero ────────────────────────────────────────────────────── */
 .hero-dark { background: linear-gradient(180deg, var(--morkbla) 0%, #221f43 100%); color: #fff; position: relative; overflow: hidden; }
@@ -395,6 +398,11 @@ picture { display: contents; }
 .media-hero { position: relative; height: clamp(300px, 42vw, 460px); }
 .media-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .media-hero-overlay { position: absolute; inset: 0; display: flex; align-items: flex-end; background: linear-gradient(180deg, rgba(26,24,54,.15) 0%, rgba(26,24,54,.82) 100%); }
+/* På smale skjermer ligger tittelen høyt i bildet, over lys himmel — da må sløret
+   være mørkt helt fra toppen for at hvit tekst skal kunne leses. */
+@media (max-width: 700px) {
+  .media-hero-overlay { background: linear-gradient(180deg, rgba(26,24,54,.6) 0%, rgba(26,24,54,.85) 100%); }
+}
 .media-hero-overlay .container { width: 100%; padding-bottom: 40px; color: #fff; }
 
 /* ── Fasiliteter ─────────────────────────────────────────────── */
@@ -404,10 +412,6 @@ picture { display: contents; }
 .facility-ic { flex: none; width: 42px; height: 42px; border-radius: 4px; background: #fbeceb; color: var(--rod); display: flex; align-items: center; justify-content: center; }
 .facility b  { display: block; font-size: 15.5px; }
 .facility span { font-size: 14px; color: var(--tekst-dempet); }
-
-/* ── Galleri ─────────────────────────────────────────────────── */
-.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-.gallery img { height: 200px; width: 100%; object-fit: cover; border-radius: 4px; }
 
 /* ── Priser ──────────────────────────────────────────────────── */
 .price-card { background: #fff; border: 1px solid var(--kantlinje); border-radius: 4px; padding: 26px; position: relative; box-shadow: var(--skygge); }
@@ -434,29 +438,40 @@ picture { display: contents; }
 .day.tom { background: none; }
 .day.ledig { background: #fff; border: 1px solid var(--kantlinje); color: var(--morkbla); cursor: pointer; }
 .day.ledig:hover { border-color: var(--morkbla); background: var(--flate); }
-.day.fortid { background: none; color: #c8c8d0; }
+.day.fortid { background: none; color: var(--tekst-svak); font-weight: 400; }
 .day.opptatt { background: var(--rosa); color: var(--rod); text-decoration: line-through; font-weight: 500; }
-.day.valgt { background: var(--rod); color: #fff; font-weight: 700; border: none; }
-.day.rekkevidde { background: rgba(207,0,0,.12); color: var(--rod); font-weight: 600; border: none; }
+.day.valgt { background: var(--rod); color: #fff; font-weight: 700; border: none; cursor: pointer; }
+/* Blå, så den valgte perioden ikke ligner de rosa opptatte dagene */
+.day.rekkevidde { background: #dce5fb; color: var(--morkbla); font-weight: 600; border: none; cursor: pointer; }
 .day.lodd { background: var(--gul); color: var(--morkbla); font-weight: 700; cursor: pointer; }
 .cal-legend { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 20px; padding-top: 18px; border-top: 1px solid #efefef; }
 .cal-legend span { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
 .swatch { width: 16px; height: 16px; border-radius: 5px; flex: none; }
+/* Høykontrast (Windows) fjerner bakgrunnsfargene. Valgte dager får systemets
+   markeringsfarge, og de andre typene skilles med ulik kantstil. Fargeprøvene i
+   tegnforklaringen (ledig, opptatt, valgt, lodd) følger samme mønster. */
+@media (forced-colors: active) {
+  .day.opptatt { border: 1px dotted; }
+  .day.lodd { border: 2px dashed; }
+  .day.valgt, .day.rekkevidde { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .swatch { border: 1px solid; }
+  .cal-legend > :nth-child(2) .swatch { border-style: dotted; }
+  .cal-legend > :nth-child(3) .swatch { forced-color-adjust: none; background: Highlight !important; }
+  .cal-legend > :nth-child(4) .swatch { border: 2px dashed; }
+}
 .cal-note { font-size: 12.5px; color: var(--tekst-svak); margin-top: 10px; line-height: 1.5; }
-/* Info-melding når en gul (loddtrekning) dag klikkes før påmelding er åpnet */
-.cal-lodd-melding { font-size: 13px; font-weight: 600; color: var(--morkbla); line-height: 1.5;
-  margin-top: 10px; padding: 10px 12px; background: rgba(252,203,0,.14);
-  border: 1px solid rgba(252,203,0,.45); border-radius: 4px; }
 
 /* ── Skjema ──────────────────────────────────────────────────── */
 /* min-width:0 lar feltene krympe i grid/flex slik at f.eks. dato-input på iOS
    ikke flyter utenfor kortet på mobil. */
 .field { display: block; min-width: 0; }
-.field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+/* Avkrysning (.check/.checkbox-row) har eget flex-oppsett lenger ned */
+.field label:not(.check):not(.checkbox-row) { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
 .input {
   width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box;
-  padding: 13px 15px; font-size: 15px; font-family: inherit; color: var(--tekst);
-  border: 1.5px solid var(--kantlinje); border-radius: 4px; background: #fff; outline: none;
+  /* Minst 16px: iPhone zoomer inn på felt med mindre skrift */
+  padding: 13px 15px; font-size: 16px; font-family: inherit; color: var(--tekst);
+  border: 1.5px solid var(--feltkant); border-radius: 4px; background: #fff; outline: none;
   appearance: auto;
 }
 .input:focus { border-color: var(--rod); box-shadow: 0 0 0 4px rgba(207,0,0,.12); }
@@ -479,8 +494,8 @@ textarea.input { resize: vertical; min-height: 110px; }
 .form-stack { display: flex; flex-direction: column; gap: 16px; }
 .checkbox-row { display: flex; align-items: flex-start; gap: 14px; font-size: 14px; line-height: 1.55; color: var(--tekst-dempet); cursor: pointer; padding: 4px 0; }
 .checkbox-row input[type="checkbox"] { flex: none; width: 22px; height: 22px; margin-top: 0; accent-color: var(--rod); cursor: pointer; }
-.checkbox-row a { white-space: nowrap; }
-.check { display: flex; gap: 12px; align-items: center; border: 1.5px solid var(--kantlinje); border-radius: 4px; padding: 14px 16px; cursor: pointer; }
+.checkbox-row a { color: var(--rod); text-decoration: underline; text-underline-offset: 3px; }
+.check { display: flex; gap: 12px; align-items: center; border: 1.5px solid var(--feltkant); border-radius: 4px; padding: 14px 16px; cursor: pointer; }
 .check input { width: 20px; height: 20px; accent-color: var(--rod); flex: none; }
 .check b { display: block; font-size: 15px; }
 .check span.desc { font-size: 13px; color: var(--tekst-dempet); }
@@ -502,8 +517,12 @@ textarea.input { resize: vertical; min-height: 110px; }
 .acc-item { border: 1px solid var(--kantlinje); border-radius: 4px; overflow: hidden; background: #fff; }
 .acc-head { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: none; border: none; padding: 18px 20px; cursor: pointer; text-align: left; }
 .acc-head b { font-weight: 700; font-size: 15.5px; }
-.acc-icon { flex: none; width: 28px; height: 28px; border-radius: 4px; background: #fff; border: 1px solid var(--kantlinje); color: var(--morkbla); display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; transition: transform .15s; }
-.acc-item.open .acc-icon { background: var(--rod); color: #fff; border: none; transform: rotate(45deg); }
+.acc-icon { flex: none; width: 28px; height: 28px; border-radius: 4px; background: #fff; border: 1px solid var(--kantlinje); color: var(--morkbla); display: flex; align-items: center; justify-content: center; font-size: 0; }
+/* Plusstegnet tegnes her (teksten i .acc-icon skjules med font-size: 0), slik at
+   bare tegnet roteres til et kryss og ikke hele ruta. */
+.acc-icon::before { content: "+"; font-size: 20px; line-height: 1; transition: transform .15s; }
+.acc-item.open .acc-icon { background: var(--rod); color: #fff; border-color: var(--rod); }
+.acc-item.open .acc-icon::before { transform: rotate(45deg); }
 .acc-body { padding: 0 20px 18px; font-size: 14.5px; line-height: 1.65; color: var(--tekst-dempet); display: none; }
 .acc-item.open .acc-body { display: block; }
 
@@ -517,7 +536,7 @@ textarea.input { resize: vertical; min-height: 110px; }
 .weather-stat { background: rgba(255,255,255,.08); border-radius: 4px; padding: 14px; }
 .weather-stat .k { font-size: 12px; color: #bcbcd0; margin-bottom: 4px; }
 .weather-stat .v { font-weight: 800; font-size: 18px; }
-.weather-stat .u { font-size: 11px; color: #8a8aa0; }
+.weather-stat .u { font-size: 11px; color: #a5a4bb; }
 .weather-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 18px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.12); }
 .weather-day { text-align: center; }
 .weather-day .wd-dag { font-size: 11px; font-weight: 700; color: #bcbcd0; text-transform: uppercase; letter-spacing: .04em; }
@@ -708,7 +727,6 @@ textarea.input { resize: vertical; min-height: 110px; }
 .testimonial-avatar { flex: none; width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; display: flex; align-items: center; justify-content: center; }
 .testimonial-by b { display: block; font-size: 14.5px; }
 .testimonial-by .muted { font-size: 13px; color: #b9bad0; }
-.testimonial-flag { align-self: flex-start; font-size: 12px; font-weight: 700; color: var(--gul); background: rgba(252,203,0,.12); border: 1px solid rgba(252,203,0,.35); border-radius: 4px; padding: 5px 10px; }
 
 /* Samtykke-styrt kart-embed (Google Maps lastes først etter cookie-samtykke). */
 .map-embed { position: relative; width: 100%; height: 100%; min-height: 320px; background: #eef0f3; overflow: hidden; }
@@ -718,13 +736,10 @@ textarea.input { resize: vertical; min-height: 110px; }
   background: repeating-linear-gradient(0deg, #e7eaef 0 21px, #eef0f3 21px 43px), repeating-linear-gradient(90deg, #e7eaef 0 21px, #eef0f3 21px 43px); }
 .about-quote p { font-size: clamp(20px, 2.4vw, 28px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
 
-/* Nyhetskort */
-.news-card { background: #fff; border: 1px solid var(--kantlinje); border-radius: 4px; padding: 22px; display: flex; flex-direction: column; }
-.news-meta { display: flex; align-items: center; gap: 12px; }
-.news-tag { font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--rod); background: #fbeceb; padding: 4px 10px; border-radius: 100px; }
-
 /* Person-/tillitsvalgtkort */
 .person { display: flex; gap: 14px; align-items: flex-start; background: var(--flate); border: 1px solid var(--kantlinje); border-radius: 4px; padding: 18px; }
+/* Lange e-postadresser skal brytes, ikke presse kortet bredere enn skjermen */
+.person > div { min-width: 0; overflow-wrap: anywhere; }
 .person-avatar { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--morkbla); color: #fff; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; }
 /* Region-variant (ungdomssekretær) — mørkt kort som skiller henne fra avdelingens
    valgte/ansatte. Samme størrelse som øvrige kort, men navy bakgrunn. */

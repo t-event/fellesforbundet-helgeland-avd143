@@ -18,7 +18,7 @@
 // Robust mot at kilden endrer seg: hvis vi ikke får ut arrangementer, avslutter
 // scriptet med feil UTEN å skrive — da beholder repoet forrige gode data.
 
-import { writeFileSync, mkdirSync } from 'fs';
+import { writeFileSync, readFileSync, mkdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -71,6 +71,17 @@ function stedFor(venue) {
   return by && !navn.includes(by) ? `${navn}, ${by}` : navn;
 }
 
+// Adressen havner rett i en lenke på /aktuelt uten at noen ser over den. Bare
+// Fellesforbundets eget domene slipper gjennom; alt annet peker til oversikten.
+function tryggUrl(url) {
+  try {
+    const u = new URL(url);
+    const vårt = ['www.fellesforbundet.no', 'fellesforbundet.no'].includes(u.hostname);
+    if (u.protocol === 'https:' && vårt) return u.href;
+  } catch { /* mangler eller er ugyldig */ }
+  return LISTE;
+}
+
 async function main() {
   const [{ events = [] }, fylkeMerking, fylker] = await Promise.all([
     hentJson(EVENTS_API), hentJson(FYLKE_API), hentJson(FYLKER_API),
@@ -87,14 +98,17 @@ async function main() {
     .filter(e => e.status === 'publish' && !e.hide_from_listings)
     .map(e => {
       const tittel = unescapeHtml(e.title).replace(/\s+/g, ' ').trim();
+      const dag = tid => tid.slice(0, 10) + 'T00:00:00'; // bare dato, lokal tid
       const vårt = (fylkerPerId.get(e.id) ?? []).some(id => våreIder.has(id));
       return {
         med: vårt || !/\bregion/i.test(tittel),
         tittel,
         type: typeFor(e, tittel),
-        dato: e.start_date.slice(0, 10) + 'T00:00:00', // som før: bare dato, lokal tid
+        dato: dag(e.start_date),
+        // Bare når det går over flere dager
+        ...(e.end_date?.slice(0, 10) > e.start_date.slice(0, 10) && { sluttdato: dag(e.end_date) }),
         sted: stedFor(e.venue),
-        url: e.url || LISTE,
+        url: tryggUrl(e.url),
       };
     })
     .filter(a => a.med && new Date(a.dato) >= idag)
@@ -105,6 +119,15 @@ async function main() {
   if (arrangementer.length === 0) {
     console.error(`Fant ingen kommende arrangement (${events.length} totalt i kilden). Skriver IKKE — beholder forrige data.`);
     process.exit(1);
+  }
+
+  // Skriv bare når lista er endret, ikke bare tidsstempelet — ellers blir det en
+  // commit og en full utrulling hver dag uten at noe er nytt på sida.
+  let forrige;
+  try { forrige = JSON.parse(readFileSync(OUT, 'utf8')).arrangementer; } catch { /* mangler → skriv */ }
+  if (JSON.stringify(forrige) === JSON.stringify(arrangementer)) {
+    console.log(`Ingen endring i de ${arrangementer.length} arrangementene — hopper over skriving.`);
+    return;
   }
 
   const data = {

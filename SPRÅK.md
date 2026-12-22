@@ -55,6 +55,10 @@ For eksempel:
 Oversett teksten rundt, men **la taggene stå som de er**. Er du usikker, hopp
 over linja — den faller da tilbake til norsk.
 
+5. Et **nytt** språk trenger også en linje i `SPRAKTILBUD` i
+   `src/layouts/Layout.astro` (tilbudet til førstegangsbesøkende).
+6. `npm run tekster -- --sjekk` finner ødelagte lenker, plassholdere og HTML.
+
 ## Om oversettelsen
 
 Bruk folk, ikke maskin. Avdelingen står ansvarlig for det som står på sida, og
@@ -80,7 +84,7 @@ npm run build
 ```
 
 **Dette SKAL være likt** og er ikke feil: personnavn, stedsnavn og gateadresser,
-navn på norske forbund (Fagforbundet, NTL, Parat …), klubbnavn, kursnavn hentet
+navn på norske forbund (Fagforbundet, Creo …), klubbnavn, kursnavn hentet
 fra fellesforbundet.no, organisasjonsnummer, telefon, e-post, tall og priser, og
 språknavnene i velgeren (Norsk / English / Polski).
 
@@ -98,9 +102,8 @@ språknavnene i velgeren (Norsk / English / Polski).
 | To lange avsnitt med `&shy;` | Uttrekket leste entiteten, nettleseren ser tegnet — nøkkelen kunne aldri treffe |
 | Alt med `&` i teksten | Astro skriver `&` rått, men `innerHTML` serialiserer tilbake til `&amp;` |
 
-De tre siste var systematiske: entitetene normaliseres nå likt i
-`Layout.astro`, `klient.ts` og `hent-tekster.mjs`. **Endrer du normaliseringen
-ett sted, må alle tre følge med.**
+De tre siste var systematiske. Regelen for nøkkelen ligger nå bare i
+`src/i18n/nokkel.js`, som både nettleseren og `hent-tekster.mjs` bruker.
 
 ### Attributter er ikke tekstnoder
 
@@ -142,9 +145,10 @@ Endrer du `symbolTekst()` eller `COMPASS` i WeatherWidget, **må lista i
 ### hCaptcha
 
 Widgeten viser sin egen tekst («Jeg er ikke en robot») på det språket den får
-ved rendring. Den settes fra `data-hl` av et lite inline-skript i `<head>`, som
-må kjøre før Web3Forms-scriptet. Bytter man språk etter at widgeten er tegnet,
-lastes sida på nytt — hCaptcha kan ikke bytte språk uten å rendres på nytt.
+ved rendring. Språk og størrelse settes av `src/utils/captcha.ts`, som laster
+hCaptcha først når noen begynner å bruke skjemaet. Bytter man språk etter at
+widgeten er tegnet, lastes sida på nytt. Har man begynt å fylle ut, gjør den ikke
+det: da ville teksten forsvunnet, og captchaen blir stående på forrige språk.
 
 ## Hvordan ordbøkene lastes
 
@@ -163,6 +167,7 @@ etter å ha endret en ordbok, oppdateres kopien og dekningstallet automatisk.
 - Norsk ligger i HTML-en. Engelsk ligger ved siden av, i `data-en`-attributter.
   Alle andre språk slås opp i ordboka på den **norske teksten**, slik at vi
   slipper ett attributt per språk på hvert element (det ville blitt over 4 000).
+- Selve språkbyttet ligger i `src/i18n/bytt-sprak.ts`.
 - Faller et oppslag gjennom, vises norsk. Ingen tom tekst kan oppstå.
 - `npm run tekster` advarer om `data-en` inni et annet `data-en`. Slike blir
   aldri oversatt — forelderens `innerHTML` byttes før barnet rekker å bli

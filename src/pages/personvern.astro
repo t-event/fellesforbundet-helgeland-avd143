@@ -10,7 +10,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 >
   <div class="container section" style="max-width:720px; margin:0 auto;">
     <h1 class="h1" style="font-size:clamp(26px,3.6vw,38px); margin-bottom:10px;" data-en="Privacy policy">Personvernerklæring</h1>
-    <p class="muted" style="margin-bottom:32px;" data-en="Last updated: November 2026">Sist oppdatert: november 2026</p>
+    <p class="muted" style="margin-bottom:32px;" data-en="Last updated: December 2026">Sist oppdatert: desember 2026</p>
 
     <div style="display:flex; flex-direction:column; gap:28px; font-size:16px; line-height:1.75; color:var(--tekst-dempet);">
       <section>
@@ -23,33 +23,80 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
       <section>
         <h2 style="font-size:20px; font-weight:800; color:var(--tekst); margin-bottom:8px;" data-en="What information do we collect?">Hvilke opplysninger samler vi inn?</h2>
-        <p data-en="When you send a booking request or contact message via the website, we collect: name, email address, phone number, requested dates, member category and, where relevant, LO union.">
-          Når du sender en bookingforespørsel eller kontaktmelding via nettsiden, samler vi inn:
-          navn, e-postadresse, telefonnummer, ønskede datoer, prisgruppe og eventuelt LO-forbund.
+        <p data-en="When you send a booking request, we receive your name, email address, phone number, the dates you want, the number of guests, your member category, your LO union where relevant, and what you write in the message field. The contact and help forms give us your name, email address, phone number if you enter it, what your enquiry is about and your message. The Easter draw gives us your name, email address, phone number if you enter it, and the period you want.">
+          Når du sender en bookingforespørsel, får vi navn, e-postadresse, telefonnummer, datoene du ønsker,
+          antall gjester, prisgruppe, eventuelt LO-forbund og det du skriver i meldingsfeltet. Kontakt- og
+          hjelpeskjemaet gir oss navn, e-postadresse, telefonnummer hvis du oppgir det, hva henvendelsen
+          gjelder og meldingen din. Påskeloddtrekningen gir oss navn, e-postadresse, telefonnummer hvis du
+          oppgir det, og perioden du ønsker.
+        </p>
+        <p style="margin-top:12px;" data-en="Your member category and LO union show that you are a trade union member. That is a special category of personal data (GDPR art. 9). We use it only to decide whether you can rent the cabin and what it costs. Please do not write health information or other sensitive information in the message fields.">
+          Prisgruppen og LO-forbundet viser at du er fagorganisert. Det er en særlig kategori
+          personopplysninger (GDPR art. 9). Vi bruker det bare til å avgjøre om du kan leie hytta og hva det
+          koster. Ikke skriv helseopplysninger eller andre sensitive opplysninger i meldingsfeltene.
         </p>
       </section>
 
       <section>
         <h2 style="font-size:20px; font-weight:800; color:var(--tekst); margin-bottom:8px;" data-en="Purpose and legal basis">Formål og grunnlag</h2>
-        <p data-en="The information is used solely to process your booking request (GDPR art. 6(1)(b) — necessary to perform a contract). Contact enquiries are processed on the basis of legitimate interest (art. 6(1)(f)).">
-          Opplysningene brukes utelukkende til å behandle din bookingforespørsel (GDPR art. 6(1)(b) — nødvendig
-          for å oppfylle en avtale). Kontakthenvendelser behandles på grunnlag av berettiget interesse (art. 6(1)(f)).
+        <p data-en="The information in a booking request is used only to process the request (GDPR art. 6(1)(b) — necessary to perform a contract). Contact enquiries are processed on the basis of legitimate interest (art. 6(1)(f)).">
+          Opplysningene i en bookingforespørsel brukes bare til å behandle forespørselen (GDPR art. 6(1)(b) —
+          nødvendig for å oppfylle en avtale). Kontakthenvendelser behandles på grunnlag av berettiget interesse (art. 6(1)(f)).
+        </p>
+        <p style="margin-top:12px;" data-en="Entries in the Easter draw are used to draw who may rent the cabin, and to reply to you (art. 6(1)(b) — steps you have asked for before a contract).">
+          Påmeldinger til påskeloddtrekningen brukes til å trekke hvem som får leie, og til å gi deg svar
+          (art. 6(1)(b) — tiltak du har bedt om før en avtale).
+        </p>
+        <p style="margin-top:12px;" data-en="Our legitimate interest is being able to answer your enquiry.">
+          Den berettigede interessen er å kunne svare på henvendelsen din.
+        </p>
+      </section>
+
+      <section>
+        <h2 style="font-size:20px; font-weight:800; color:var(--tekst); margin-bottom:8px;" data-en="Names of shop stewards and staff">Navn på tillitsvalgte og ansatte</h2>
+        <p data-en="The website shows the names and roles of the board, committees, council and staff, so that members know who represents them. For some, it also shows their workplace, phone number or email address. If you are listed and something is wrong, or you do not want to be listed, contact the branch.">
+          Nettsiden viser navn og verv for styret, utvalgene, representantskapet og de ansatte, så medlemmene
+          vet hvem som representerer dem. For noen står også arbeidsplass, telefonnummer eller e-postadresse.
+          Står du der og noe er feil, eller vil du ikke stå der, ta kontakt med avdelingen.
         </p>
       </section>
 
       <section>
         <h2 style="font-size:20px; font-weight:800; color:var(--tekst); margin-bottom:8px;" data-en="Storage and deletion">Lagring og sletting</h2>
-        <p data-en="The website does not store any personal data itself — all data is sent directly to the office's email inbox and to the form service Web3Forms (EU data processing). Information in emails is deleted in accordance with the office's internal routines.">
-          Nettsiden lagrer ingen personopplysninger selv — alle data sendes direkte til avdelingens
-          e-postinnboks og til skjematjenesten Web3Forms (EU-databehandling). Opplysninger i e-poster
-          slettes i tråd med avdelingens interne rutiner.
+        <p data-en="The website has no database of its own. What you send goes through the form service Web3Forms to the branch's email inbox. Web3Forms is run by Web3Creative in India and uses servers in the USA, so the information is processed outside the EEA.">
+          Nettsiden har ingen egen database. Det du sender inn, går gjennom skjematjenesten Web3Forms til
+          avdelingens e-postinnboks. Web3Forms drives av Web3Creative i India og bruker servere i USA, så
+          opplysningene behandles utenfor EØS.
+        </p>
+        <p style="margin-top:12px;" data-en="Web3Forms also keeps a copy of what you send. Their standard retention period is three years. They may also store your IP address, browser type and the time. Information in emails is deleted in accordance with the office's internal routines. You can ask us to delete what you have sent at any time.">
+          Web3Forms lagrer også en kopi av det du sender. Standard lagringstid hos dem er tre år. De kan i
+          tillegg lagre IP-adressen din, nettlesertype og tidspunkt. Opplysninger i e-poster slettes i tråd
+          med avdelingens interne rutiner. Du kan når som helst be oss slette det du har sendt.
+        </p>
+      </section>
+
+      <section>
+        <h2 style="font-size:20px; font-weight:800; color:var(--tekst); margin-bottom:8px;" data-en="Who receives information?">Hvem får opplysninger?</h2>
+        <p data-en="Every service your browser contacts can see your IP address. These are the ones in use here:">
+          Alle tjenester nettleseren din kontakter, kan se IP-adressen din. Disse er i bruk her:
+        </p>
+        <ul class="punktliste" style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+          <li data-en="<strong>GitHub</strong> (USA) hosts the website and is contacted on every visit."><strong>GitHub</strong> (USA) er vert for nettsiden og kontaktes ved hvert besøk.</li>
+          <li data-en="<strong>Web3Forms</strong> (India and USA) receives what you send in the forms."><strong>Web3Forms</strong> (India og USA) får det du sender i skjemaene.</li>
+          <li data-en="<strong>hCaptcha</strong> (USA) protects the forms against spam and is contacted when you start using a form."><strong>hCaptcha</strong> (USA) beskytter skjemaene mot søppelpost og kontaktes når du begynner å bruke et skjema.</li>
+          <li data-en="<strong>The Norwegian Meteorological Institute</strong> (Norway) provides the weather on the Umbukta page and is contacted when you open it. They store the IP address in their logs."><strong>Meteorologisk institutt</strong> (Norge) leverer været på Umbukta-sida og kontaktes når du åpner den. De lagrer IP-adressen i loggene sine.</li>
+          <li data-en="<strong>The Norwegian Public Roads Administration</strong> (Norway) provides the webcam image on the Umbukta page."><strong>Statens vegvesen</strong> (Norge) leverer webkamerabildet på Umbukta-sida.</li>
+          <li data-en="<strong>Google</strong> (maps) and <strong>Meta</strong> (Facebook posts) are contacted only if you consent."><strong>Google</strong> (kart) og <strong>Meta</strong> (Facebook-innlegg) kontaktes bare hvis du samtykker.</li>
+        </ul>
+        <p style="margin-top:12px;" data-en="T-Event, which develops the website, has access to the branch's Web3Forms account.">
+          T-Event, som utvikler nettsiden, har tilgang til avdelingens konto hos Web3Forms.
         </p>
       </section>
 
       <section>
         <h2 style="font-size:20px; font-weight:800; color:var(--tekst); margin-bottom:8px;" data-en="Your rights">Dine rettigheter</h2>
         <p>
-          <span data-en="You have the right to access, rectification, erasure and data portability. Contact us at ">Du har rett til innsyn, retting, sletting og dataportabilitet. Kontakt oss på </span><a href={`mailto:${KONTAKT.epost}`} class="btn-link">{KONTAKT.epost}</a><span data-en=" or phone "> eller tlf. </span>{KONTAKT.telefonFormatert}.
+          <span data-en="You have the right to access, rectification, erasure, restriction and data portability. You can also object to processing based on legitimate interest. Contact us at ">Du har rett til innsyn, retting, sletting, begrensning og dataportabilitet. Du kan også protestere mot behandling som bygger på berettiget interesse. Kontakt oss på </span><a href={`mailto:${KONTAKT.epost}`} class="btn-link">{KONTAKT.epost}</a><span data-en=" or phone "> eller tlf. </span>{KONTAKT.telefonFormatert}.
         </p>
         <p style="margin-top:8px;">
           <span data-en="You can also complain to the Norwegian Data Protection Authority: ">Du kan også klage til Datatilsynet: </span><a href="https://www.datatilsynet.no" target="_blank" rel="noopener noreferrer" class="btn-link">datatilsynet.no ↗</a>
@@ -58,23 +105,28 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
       <section>
         <h2 style="font-size:20px; font-weight:800; color:var(--tekst); margin-bottom:8px;" data-en="Cookies and embedded content">Informasjonskapsler og innebygd innhold</h2>
-        <p>
-          <span data-en="The website itself uses only necessary cookies stored locally in your browser: ">Nettsiden bruker i seg selv kun nødvendige informasjonskapsler som lagres lokalt i nettleseren: </span><code>lang</code><span data-en=" (chosen language) and "> (valgt språk) og </span><code>samtykke</code><span data-en=" (your cookie choice). These are not shared with anyone."> (cookie-valget ditt). Disse deles ikke med noen.</span>
+        <p data-en="The website stores only what it needs, in your own browser: <code>lang</code> (the language you have chosen), <code>samtykke</code> (your answer about cookies), <code>sprak-notis-lukket</code> (that you have closed the language notice) and <code>booking-kvittering</code> (the receipt for a booking request you have sent, with your name, dates, amount and payment reference). The last two are deleted when you close the tab. This is not shared with anyone.">
+          Nettsiden lagrer bare det den trenger, i din egen nettleser: <code>lang</code> (språket du har
+          valgt), <code>samtykke</code> (svaret ditt om informasjonskapsler), <code>sprak-notis-lukket</code>
+          (at du har lukket språknotisen) og <code>booking-kvittering</code> (kvitteringen for en
+          bookingforespørsel du har sendt, med navn, datoer, beløp og betalingsreferanse). De to siste slettes
+          når du lukker fanen. Dette deles ikke med noen.
         </p>
         <p style="margin-top:12px;"
-           data-en={`On the news page we can embed the branch's Facebook posts, and on the contact and cabin pages a map from Google Maps. These are third-party content (Facebook/Meta and Google) that set their own cookies and may involve tracking. They load only if you choose «Accept all» in the cookie banner — never with «Necessary only». You can change or withdraw consent at any time on <a href="${base}/cookies" class="btn-link">the cookie page</a>.`}>
-          På aktuelt-sida kan vi bygge inn avdelingens Facebook-innlegg, og på kontakt- og hyttesidene et kart
-          fra Google Maps. Dette er tredjepartsinnhold (Facebook/Meta og Google) som setter egne
-          informasjonskapsler og kan innebære sporing. Det lastes kun hvis du velger «Godta alle» i
-          cookie-banneret — aldri med «Bare nødvendige». Du kan endre eller trekke tilbake samtykket når som
-          helst på <a href={`${base}/cookies`} class="btn-link">cookie-sida</a>.
+           data-en={`The news page can show the branch's Facebook posts, and the contact and cabin pages can show maps from Google Maps. Meta and Google set their own cookies and may track you. The content loads only if you choose «Accept all», or accept the map or the posts where they are shown. You can withdraw consent at any time with «Change cookie consent» at the bottom of the page. Read more on <a href="${base}/cookies/" class="btn-link">the cookie page</a>.`}>
+          Aktuelt-sida kan vise avdelingens Facebook-innlegg, og kontakt- og hyttesidene kan vise kart fra
+          Google Maps. Meta og Google setter egne informasjonskapsler og kan spore deg. Innholdet lastes bare
+          hvis du velger «Godta alle», eller godtar kartet eller innleggene der de vises. Du kan trekke
+          tilbake samtykket når som helst med «Endre samtykke» nederst på sida. Les mer på
+          <a href={`${base}/cookies/`} class="btn-link">cookie-sida</a>.
         </p>
         <p style="margin-top:12px;"
-           data-en="The forms (booking, contact, help and the Easter draw) are protected against spam with hCaptcha (Intuition Machines). The widget loads from hcaptcha.com when you open a form — a necessary security measure to tell people from bots — and may set its own cookies. hCaptcha is not used for marketing or profiling.">
-          Skjemaene (booking, kontakt, hjelp og påskeloddtrekning) er beskyttet mot søppelpost med
-          hCaptcha (Intuition Machines). Widgeten lastes fra hcaptcha.com når du åpner et skjema — et
-          nødvendig sikkerhetstiltak for å skille mennesker fra roboter — og kan sette egne
-          informasjonskapsler. hCaptcha brukes ikke til markedsføring eller profilering.
+           data-en="The forms (booking, contact, help and the Easter draw) are protected against spam with hCaptcha (Intuition Machines, USA). It loads when you start using a form, not before. hCaptcha then receives your IP address and information about how you use the mouse and keyboard, and sets its own cookie. The information is processed in the USA. hCaptcha states that the transfer is based on the EU standard contractual clauses and the Data Privacy Framework.">
+          Skjemaene (booking, kontakt, hjelp og påskeloddtrekning) er beskyttet mot søppelpost med hCaptcha
+          (Intuition Machines, USA). Det lastes når du begynner å bruke et skjema, ikke før. hCaptcha får da
+          IP-adressen din og opplysninger om hvordan du bruker mus og tastatur, og setter en egen
+          informasjonskapsel. Opplysningene behandles i USA. hCaptcha oppgir at overføringen bygger på EUs
+          standardkontrakter og Data Privacy Framework.
         </p>
         <p style="margin-top:12px;" data-en="We use no Facebook Pixel, Google Analytics or advertising cookies.">
           Vi bruker ingen Facebook Pixel, Google Analytics eller reklame-informasjonskapsler.

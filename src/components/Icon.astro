@@ -14,7 +14,7 @@ const raw = filer[`../icons/${name}.svg`];
 if (!raw) throw new Error(`Icon: ukjent ikon «${name}» (mangler i src/icons/)`);
 
 const svg = raw
-  .replace(/<!--[\s\S]*?-->/g, '')                       // fjern lisens-kommentar (attribusjon ligger i denne fila)
+  .replace(/<!--[\s\S]*?-->/g, '')                       // fjern lisens-kommentar (lisensen ligger i public/tredjepartslisenser.txt)
   .replace(/\swidth="24"/, ` width="${size}"`)
   .replace(/\sheight="24"/, ` height="${size}"`)
   .replace(/stroke-width="2"/, `stroke-width="${stroke}"`)

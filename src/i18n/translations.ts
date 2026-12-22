@@ -4,17 +4,11 @@
 export const translations = {
   nb: {
     // Navigasjon
-    nav_home: 'Forside',
-    nav_umbukta: 'Umbukta',
-    nav_elsvatn: 'Øvre Elsvatn ↗',
     nav_turtips: 'Turtips',
-    nav_hjelp: 'Hjelpesenter',
-    nav_book: 'Book Umbukta',
 
     // Forside
     home_pill: 'Fjellhytter på Helgeland',
     home_h1: 'Leie hytte hos Fellesforbundet Helgeland',
-    home_lead: 'Medlemmer i Fellesforbundet og LO kan leie våre to hytter til hyggelig pris. Naturskjønt, enkelt og trygt.',
     home_cta_umbukta: 'Hytte i Umbukta →',
     home_cta_elsvatn: 'Hytte i Øvre Elsvatn ↗',
     home_section_title: 'Ønsker du å leie en av våre hytter?',
@@ -68,11 +62,10 @@ export const translations = {
     cal_opptatt: 'Opptatt',
     cal_valgt: 'Valgt',
     cal_lodd: 'Påskeloddtrekning',
-    cal_note: 'Gule dager = påskeloddtrekning. Kalender oppdateres ca. én gang i timen.',
+    cal_note: 'Gule dager = påskeloddtrekning. Kalenderen oppdateres vanligvis flere ganger i døgnet.',
 
     // Kvittering
     takk_title: 'Takk for din forespørsel!',
-    takk_lead: 'Vi har mottatt forespørselen din om Hytte i Umbukta. Avdelingen ser over og tar kontakt på e-post.',
     takk_payment_title: 'Betalingsinstruks',
     takk_konto: 'Kontonummer',
     takk_ref: 'Betalingsreferanse',
@@ -91,7 +84,6 @@ export const translations = {
     paske_period_label: 'Ønsket periode',
     paske_period_note: '(velg én eller begge — du kan vinne maks én)',
     paske_submit: 'Meld på loddtrekning',
-    paske_closed: 'Påmeldingsfristen er passert. Trekning er gjennomført — alle påmeldte fikk svar på e-post.',
 
     // Hjelpesenter
     hjelp_title: 'Hjelpesenter for hytteutleie',
@@ -105,26 +97,15 @@ export const translations = {
     hjelp_send: 'Send melding',
 
     // Footer
-    footer_tagline: 'Hytteutleie for alle LO-medlemmer — særlig Fellesforbundet Helgeland.',
     footer_hytter: 'Hyttene',
-    footer_om: 'Om oss',
     footer_kontakt: 'Kontakt',
-    footer_personvern: 'Personvernerklæring',
-    footer_om_ffh: 'Om Fellesforbundet Helgeland',
-    footer_cookies: 'Cookies',
   },
 
   en: {
-    nav_home: 'Home',
-    nav_umbukta: 'Umbukta cabin',
-    nav_elsvatn: 'Øvre Elsvatn ↗',
     nav_turtips: 'Hiking tips',
-    nav_hjelp: 'Help',
-    nav_book: 'Book Umbukta',
 
     home_pill: 'Mountain cabins in Helgeland',
     home_h1: 'Rent a cabin from Fellesforbundet Helgeland',
-    home_lead: 'Members of Fellesforbundet and LO can rent our two cabins at a great price. Scenic, simple and safe.',
     home_cta_umbukta: 'Umbukta cabin →',
     home_cta_elsvatn: 'Øvre Elsvatn cabin ↗',
     home_section_title: 'Would you like to rent one of our cabins?',
@@ -174,10 +155,9 @@ export const translations = {
     cal_opptatt: 'Booked',
     cal_valgt: 'Selected',
     cal_lodd: 'Easter draw',
-    cal_note: 'Yellow days = Easter draw. Calendar updates approximately once per hour.',
+    cal_note: 'Yellow days = Easter draw. The calendar is usually updated several times a day.',
 
     takk_title: 'Thank you for your request!',
-    takk_lead: 'We have received your request for the Umbukta cabin. The office will review it and contact you by email.',
     takk_payment_title: 'Payment instructions',
     takk_konto: 'Account number',
     takk_ref: 'Payment reference',
@@ -195,7 +175,6 @@ export const translations = {
     paske_period_label: 'Preferred period',
     paske_period_note: '(choose one or both — you can win at most one)',
     paske_submit: 'Apply for lottery',
-    paske_closed: 'The application deadline has passed. The lottery has been drawn — all applicants received a response by email.',
 
     hjelp_title: 'Cabin rental help centre',
     hjelp_lead: 'Answers to common questions about renting the cabins in Umbukta and Øvre Elsvatn — or contact the office.',
@@ -207,13 +186,8 @@ export const translations = {
     hjelp_melding_ph: 'Write your message here…',
     hjelp_send: 'Send message',
 
-    footer_tagline: 'Cabin rentals for all LO members — especially Fellesforbundet Helgeland.',
     footer_hytter: 'Cabins',
-    footer_om: 'About us',
     footer_kontakt: 'Contact',
-    footer_personvern: 'Privacy policy',
-    footer_om_ffh: 'About Fellesforbundet Helgeland',
-    footer_cookies: 'Cookies',
   },
 } as const;
 

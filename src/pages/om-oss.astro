@@ -3,21 +3,24 @@ import Layout from '../layouts/Layout.astro';
 import Bilde from '../components/Bilde.astro';
 import CircleMotif from '../components/CircleMotif.astro';
 import Icon from '../components/Icon.astro';
-import { KONTAKT, FF_LENKER } from '../config.ts';
+import { KONTAKT, FF_LENKER, MEDLEMSTALL, ELSVATN_INATUR_URL } from '../config.ts';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 const fakta = [
   { tall: '1965', tekst: 'Stiftet', tekst_en: 'Founded' },
-  { tall: '180 000+', tekst: 'medlemmer i Fellesforbundet', tekst_en: 'members in Fellesforbundet' },
+  { tall: `${MEDLEMSTALL.nb}+`, tekst: 'medlemmer i Fellesforbundet', tekst_en: 'members in Fellesforbundet' },
   { tall: 'Helgeland', tekst: 'innland til Helgelandskysten', tekst_en: 'inland to the Helgeland coast' },
 ];
 
 const hvaViGjor = [
-  { ikon: 'handshake', href: '/lonn-tariff', tittel: 'Bistår ved lokale forhandlinger', tittel_en: 'Assist in local negotiations', body: 'Vi bistår ved lokale forhandlinger og hjelper tillitsvalgte med å utforme krav.', body_en: 'We assist in local negotiations and help shop stewards formulate their demands.' },
-  { ikon: 'scale', href: '/tillitsvalgte', tittel: 'Støtter i arbeidssaker', tittel_en: 'Support in workplace cases', body: 'Vi gir råd og støtte om oppsigelse, lønn og rettigheter — og vurderer den enkelte saken.', body_en: 'We advise and support on dismissal, pay and rights — assessing each case.' },
-  { ikon: 'graduation-cap', href: '/nyttige-lenker', tittel: 'Skolerer medlemmer', tittel_en: 'Train members', body: 'Kurs og opplæring for medlemmer og tillitsvalgte gjennom hele året.', body_en: 'Courses and training for members and shop stewards all year round.' },
-  { ikon: 'mountain', href: '/hytter', tittel: 'Tilbyr medlemsfordeler', tittel_en: 'Offer member benefits', body: 'Forsikring, rabatter og leie av forbundets fjellhytter til medlemspris.', body_en: 'Insurance, discounts and rental of the union\'s mountain cabins at member prices.' },
+  { ikon: 'handshake', href: '/lonn-tariff/', tittel: 'Bistår ved lokale forhandlinger', tittel_en: 'Assist in local negotiations', body: 'Vi bistår ved lokale forhandlinger og hjelper tillitsvalgte med å utforme krav.', body_en: 'We assist in local negotiations and help shop stewards formulate their demands.' },
+  { ikon: 'scale', href: '/tillitsvalgte/', tittel: 'Støtter i arbeidssaker', tittel_en: 'Support in workplace cases', body: 'Vi gir råd og støtte om oppsigelse, lønn og rettigheter — og vurderer den enkelte saken.', body_en: 'We advise and support on dismissal, pay and rights — assessing each case.' },
+  { ikon: 'graduation-cap', href: '/nyttige-lenker/', tittel: 'Skolerer medlemmer', tittel_en: 'Train members', body: 'Kurs og opplæring for medlemmer og tillitsvalgte gjennom hele året.', body_en: 'Courses and training for members and shop stewards all year round.' },
+  { ikon: 'mountain', href: '/hytter/', tittel: 'Tilbyr medlemsfordeler', tittel_en: 'Offer member benefits', body: 'Forsikring, rabatter og leie av forbundets fjellhytter til medlemspris.', body_en: 'Insurance, discounts and rental of the union\'s mountain cabins at member prices.' },
 ];
+
+// Engelsk bytter ut hele innholdet i elementet, så pila må ligge i data-en også.
+const pil = '<span class="benefit-pil" aria-hidden="true">→</span>';
 ---
 <Layout
   title="Om Fellesforbundet Helgeland avd. 143"
@@ -87,7 +90,7 @@ const hvaViGjor = [
         {hvaViGjor.map(h => (
           <a href={`${base}${h.href}`} class="benefit benefit-link">
             <span class="benefit-ic" aria-hidden="true"><Icon name={h.ikon} size={22} /></span>
-            <h3 class="h3" style="font-size:18px; margin-bottom:6px; display:flex; align-items:center; gap:6px;" data-en={h.tittel_en}>
+            <h3 class="h3" style="font-size:18px; margin-bottom:6px; display:flex; align-items:center; gap:6px;" data-en={h.tittel_en + pil}>
               {h.tittel}<span class="benefit-pil" aria-hidden="true">→</span>
             </h3>
             <p class="muted" style="font-size:14.5px; line-height:1.6;" data-en={h.body_en}>{h.body}</p>
@@ -99,25 +102,21 @@ const hvaViGjor = [
     <!-- HYTTENE (medlemsfordel) -->
     <div class="section" style="padding-top:0;">
       <span class="eyebrow" data-en="Member benefit">Medlemsfordel</span>
-      <h2 class="h2" style="font-size:clamp(22px,2.8vw,32px); margin:6px 0 12px;" data-en="Two cabins for LO members">To hytter for LO-medlemmer</h2>
-      <p class="muted" style="font-size:16px; line-height:1.7; max-width:62ch; margin-bottom:18px;"
-         data-en="Fellesforbundet Helgeland avd. 143 owns two cabins rented out to LO members:">
-        Fellesforbundet Helgeland avd. 143 eier to hytter som leies ut til LO-medlemmer:
-      </p>
+      <h2 class="h2" style="font-size:clamp(22px,2.8vw,32px); margin:6px 0 18px;" data-en="The branch's two cabins">Avdelingens to hytter</h2>
       <div class="grid grid-2" style="gap:18px;">
         <div class="card card-pad">
           <b style="font-size:16px;" data-en="Cabin in Umbukta (Rana)">Hytte i Umbukta (Rana)</b>
           <p class="muted" style="font-size:14.5px; margin:6px 0 12px; line-height:1.6;" data-en="LO members only. Up to 12 beds, fully equipped. Booked here on the website.">
             Kun for LO-medlemmer. Inntil 12 sengeplasser, fullt utstyrt. Bookes her på nettsiden.
           </p>
-          <a href={`${base}/umbukta`} class="btn-link" style="font-size:14px;" data-en="See the cabin →">Se hytta →</a>
+          <a href={`${base}/umbukta/`} class="btn-link" style="font-size:14px;" data-en="See the cabin →">Se hytta →</a>
         </div>
         <div class="card card-pad">
           <b style="font-size:16px;" data-en="Cabin in Øvre Elsvatn (Hattfjelldal)">Hytte i Øvre Elsvatn (Hattfjelldal)</b>
           <p class="muted" style="font-size:14.5px; margin:6px 0 12px; line-height:1.6;" data-en="Open to everyone. 6 beds. Booked via inatur.no.">
             Åpen for alle. 6 sengeplasser. Bookes via inatur.no.
           </p>
-          <a href="https://www.inatur.no/hytte/670e2bd422a51709667760cd/hytte-i-ovre-elsvatn-hattfjelldal" target="_blank" rel="noopener noreferrer" class="btn-link" style="font-size:14px;" data-en="See on inatur ↗">Se på inatur ↗</a>
+          <a href={ELSVATN_INATUR_URL} target="_blank" rel="noopener noreferrer" class="btn-link" style="font-size:14px;" data-en="See on inatur ↗">Se på inatur ↗</a>
         </div>
       </div>
     </div>
@@ -128,7 +127,7 @@ const hvaViGjor = [
         <div class="card card-pad">
           <h2 class="h3" style="margin-bottom:14px;" data-en="Contact info">Kontaktinfo</h2>
           <ul style="display:flex; flex-direction:column; gap:12px; font-size:15px; color:var(--tekst-dempet);">
-            <li><b style="color:var(--tekst);" data-en="Address">Adresse</b><br /><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${KONTAKT.adresse}, ${KONTAKT.postnummer} ${KONTAKT.poststed}`)}`} target="_blank" rel="noopener noreferrer" class="btn-link" aria-label="Åpne adressen i Google Maps" data-en-aria="Open the address in Google Maps">{KONTAKT.adresse}, {KONTAKT.postnummer} {KONTAKT.poststed} ↗</a></li>
+            <li><b style="color:var(--tekst);" data-en="Address">Adresse</b><br /><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${KONTAKT.adresse}, ${KONTAKT.postnummer} ${KONTAKT.poststed}`)}`} target="_blank" rel="noopener noreferrer" class="btn-link">{KONTAKT.adresse}, {KONTAKT.postnummer} {KONTAKT.poststed} ↗</a></li>
             <li><b style="color:var(--tekst);" data-en="Phone">Telefon</b><br /><a href={`tel:+47${KONTAKT.telefon}`} class="btn-link">{KONTAKT.telefonFormatert}</a></li>
             <li><b style="color:var(--tekst);" data-en="Email">E-post</b><br /><a href={`mailto:${KONTAKT.epost}`} class="btn-link">{KONTAKT.epost}</a></li>
             <li><b style="color:var(--tekst);" data-en="Opening hours">Åpningstider</b><br />{KONTAKT.apningstider}</li>
@@ -138,7 +137,7 @@ const hvaViGjor = [
         <div class="card card-pad">
           <h2 class="h3" style="margin-bottom:14px;" data-en="Links">Lenker</h2>
           <ul style="display:flex; flex-direction:column; gap:12px; font-size:15px;">
-            <li><a href={FF_LENKER.medlemskap} target="_blank" rel="noopener noreferrer" class="btn-link" data-en="Become a member ↗">Bli medlem ↗</a></li>
+            <li><a href={FF_LENKER.innmelding} target="_blank" rel="noopener noreferrer" class="btn-link" data-en="Become a member ↗">Bli medlem ↗</a></li>
             <li><a href={KONTAKT.fellesforbundetUrl} target="_blank" rel="noopener noreferrer" class="btn-link">Fellesforbundet.no — Avd. 143 ↗</a></li>
             <li><a href={KONTAKT.facebookUrl} target="_blank" rel="noopener noreferrer" class="btn-link">Facebook ↗</a></li>
             <li><a href={KONTAKT.brreg} target="_blank" rel="noopener noreferrer" class="btn-link">Brønnøysundregistrene ↗</a></li>

@@ -2,9 +2,16 @@ name: Oppdater ledige datoer
 
 on:
   schedule:
-    # Kjøres hvert hele time (UTC)
-    - cron: '0 * * * *'
+    # To ganger i timen, utenom hel time. GitHub dropper planlagte kjøringer når
+    # det er mye å gjøre, og verst er det på minutt 0: høsten 2026 gikk det
+    # som regel rundt seks timer mellom hver kjøring. Ikke lov «hver time» på sida.
+    - cron: '17,47 * * * *'
   workflow_dispatch:  # Kan også kjøres manuelt fra GitHub UI
+    inputs:
+      godta_tom:
+        description: 'Godta at hytta ikke har noen kommende bookinger'
+        type: boolean
+        default: false
 
 permissions:
   contents: write  # Nødvendig for å committe availability.json
@@ -16,18 +23,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Sjekk ut kode
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
 
       - name: Sett opp Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'  # Node 20 er EOL (30. april 2026)
+          node-version-file: .node-version
 
       - name: Hent kalender og oppdater availability.json
         env:
           CALENDAR_ICS_URL: ${{ secrets.CALENDAR_ICS_URL }}
+          GODTA_TOM_KALENDER: ${{ inputs.godta_tom }}
         run: node scripts/update-availability.js
 
       - name: Commit og push (kun hvis endret)
@@ -45,18 +53,34 @@ jobs:
             echo "pushed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # En utrulling kan feile etter at datoene er lagret. Da er fila uendret ved
+      # neste kjøring, og sida ville blitt stående med gamle datoer. Sammenlign
+      # derfor med det som faktisk ligger ute. Datoer lagret siste 30 min får tid
+      # til å nå fram (Pages har max-age=600). Svarer ikke sida, gjør vi ingenting.
+      - name: Sammenlign med publisert fil
+        id: publisert
+        if: steps.commit.outputs.pushed == 'false'
+        run: |
+          alder=$(( $(date +%s) - $(date -d "$(jq -r .lastUpdated public/availability.json)" +%s) ))
+          if [ "$alder" -gt 1800 ] \
+            && curl -fsS --max-time 20 https://ffh143.no/availability.json -o /tmp/publisert.json \
+            && ! cmp -s /tmp/publisert.json public/availability.json; then
+            echo "::warning::Sida viser andre datoer enn repoet — starter ny utrulling."
+            echo "ulik=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # Push med GITHUB_TOKEN utløser IKKE andre workflows (GitHubs løkkevern),
       # så deploy.yml må startes eksplisitt — ellers når ikke nye data den
       # publiserte siden før neste menneskelige push.
       - name: Utløs deploy av siden
-        if: steps.commit.outputs.pushed == 'true'
+        if: steps.commit.outputs.pushed == 'true' || steps.publisert.outputs.ulik == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy.yml --ref main
 
       # Varsel: en feilet kjøring åpner ÉN sak (e-post til t-event), og saken
       # lukkes av seg selv når jobben virker igjen. Ingen ny kommentar per
-      # feilet kjøring, så en jobb som feiler hver time ikke gir e-post hver time.
+      # feilet kjøring, så en jobb som feiler ofte ikke gir e-post hver gang.
       # Jobben feilet før stille — i nov. 2026 gikk det 10 dager uoppdaget.
       - name: Varsle om feil (åpne sak)
         if: failure()
@@ -70,6 +94,8 @@ jobs:
             gh issue create --title "$TITTEL" --assignee t-event --body "Jobben «Oppdater ledige datoer» feilet: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
           Bookingkalenderen på /umbukta oppdateres ikke mens dette står på. Nye bookinger i Outlook vises ikke som opptatt — risiko for dobbeltbooking.
+
+          Åpne kjøringen og les feilmeldingen. Står det at alle kommende bookinger er borte, og det stemmer, kjør jobben manuelt med «Godta at hytta ikke har noen kommende bookinger».
 
           Saken lukkes automatisk når jobben går grønt igjen. Se VEDLIKEHOLD.md for feilsøking."
           fi

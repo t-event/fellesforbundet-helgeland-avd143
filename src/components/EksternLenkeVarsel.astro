@@ -1,0 +1,65 @@
+---
+// Varsel før man forlater avdelingens nettside til en ekstern side (SPEC § 18).
+// <dialog> med showModal() holder tastaturfokus inne i vinduet, lukkes med
+// Escape og gir fokus tilbake til lenken. Nettlesere uten støtte (iOS før 15.4)
+// får ikke varselet; der åpnes lenkene som vanlig.
+---
+<dialog class="varsel" id="ekstern-varsel" aria-labelledby="ekstern-tittel" aria-describedby="ekstern-tekst">
+  <div class="varsel-boks">
+    <div class="varsel-ikon" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+    </div>
+    <h2 id="ekstern-tittel" data-en="You are leaving our website">Du forlater avdelingens nettside</h2>
+    <p id="ekstern-tekst" data-en="You are being sent to an external website that the branch does not control:">Du sendes nå til en ekstern nettside som avdelingen ikke har kontroll over:</p>
+    <strong class="varsel-adresse" id="ekstern-adresse"></strong>
+    <div class="varsel-knapper">
+      <button type="button" class="btn btn-primary" id="ekstern-fortsett" data-en="Continue to the site">Fortsett til siden</button>
+      <button type="button" class="btn btn-secondary" id="ekstern-avbryt" data-en="Cancel">Avbryt</button>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .varsel { margin: auto; padding: 0; border: none; border-radius: var(--radius); background: #fff; width: calc(100% - 40px); max-width: 460px; box-shadow: 0 24px 60px rgba(26,24,54,.35); }
+  .varsel:not([open]) { display: none; }
+  .varsel::backdrop { background: rgba(26,24,54,.55); }
+  .varsel-boks { padding: clamp(26px, 4vw, 34px); }
+  .varsel-ikon { width: 46px; height: 46px; border-radius: 4px; background: #fbeceb; color: var(--rod); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+  .varsel h2 { font-family: var(--font-display); font-weight: 700; font-size: 21px; color: var(--morkbla); margin: 0 0 8px; }
+  .varsel p { font-size: 15px; color: var(--tekst-dempet); line-height: 1.55; margin: 0 0 10px; }
+  .varsel-adresse { display: block; font-family: var(--font-display); font-size: 17px; color: var(--morkbla); word-break: break-all; padding: 12px 14px; background: var(--flate); border: 1px solid var(--kantlinje); border-radius: 4px; }
+  .varsel-knapper { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+  .varsel-knapper .btn { flex: 1 1 auto; justify-content: center; }
+</style>
+
+<script>
+  const varsel  = document.getElementById('ekstern-varsel') as HTMLDialogElement;
+  const adresse = document.getElementById('ekstern-adresse')!;
+  let valgt: HTMLAnchorElement | null = null;
+
+  const erEkstern = (a: HTMLAnchorElement) =>
+    /^https?:$/.test(a.protocol) && a.hostname !== location.hostname;
+
+  if (typeof varsel.showModal === 'function') {
+    document.addEventListener('click', e => {
+      // Ctrl-, Cmd- og Shift-klikk åpner bevisst i ny fane eller nytt vindu.
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]');
+      if (!a || !erEkstern(a)) return;
+      e.preventDefault();
+      valgt = a;
+      adresse.textContent = a.hostname.replace(/^www\./, '');
+      varsel.showModal();
+    });
+  }
+
+  document.getElementById('ekstern-fortsett')!.addEventListener('click', () => {
+    varsel.close();
+    if (!valgt) return;
+    if (valgt.target === '_blank') window.open(valgt.href, '_blank', 'noopener');
+    else location.href = valgt.href;
+  });
+  document.getElementById('ekstern-avbryt')!.addEventListener('click', () => varsel.close());
+  // Selve <dialog> har ingen polstring, så et klikk rett på den er utenfor boksen.
+  varsel.addEventListener('click', e => { if (e.target === varsel) varsel.close(); });
+</script>

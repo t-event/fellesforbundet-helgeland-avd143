@@ -1,16 +1,20 @@
 ---
-// Cookie-samtykke (GDPR/ePrivacy). Nødvendige cookies (språkvalg, samtykke)
-// settes alltid; innebygd Facebook-innhold lastes kun etter «Godta alle».
+// Cookie-samtykke (GDPR/ePrivacy). Nødvendig lagring (språkvalg, samtykke) skjer
+// uansett; Facebook og Google Maps lastes bare etter samtykke. Selve lagringen
+// ligger i src/utils/samtykke.ts.
+//
+// Ligger rett etter hopp-lenken i Layout, så den som bruker tastatur når
+// banneret først og ikke etter hele sida.
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
-<div id="cookie-banner" class="cookie-banner" role="dialog" aria-live="polite" aria-label="Informasjonskapsler" data-en-aria="Cookies">
+<div id="cookie-banner" class="cookie-banner" role="region" tabindex="-1" aria-label="Informasjonskapsler" data-en-aria="Cookies">
   <div class="cookie-text">
     <strong data-en="Cookies">Informasjonskapsler</strong>
-    <p data-en={`We use necessary cookies for the site to work. If you accept all, we also load embedded content from Facebook (which sets cookies). You can change your choice anytime on the <a href='${base}/cookies' class='cookie-link'>cookie page</a>.`}>
-      Vi bruker nødvendige informasjonskapsler for at sida skal fungere. Godtar du alle, laster vi
-      også inn innebygd innhold fra Facebook (som setter informasjonskapsler). Du kan endre valget
-      når som helst på <a href={`${base}/cookies`} class="cookie-link">cookie-sida</a>.
+    <p data-en={`We store what the site needs in order to work. If you accept all, we also show maps from Google and posts from Facebook, which set their own cookies. You can change your choice anytime on the <a href="${base}/cookies/" class="cookie-link">cookie page</a>.`}>
+      Vi lagrer det sida trenger for å fungere. Godtar du alle, viser vi også kart fra Google og
+      innlegg fra Facebook, som setter egne informasjonskapsler. Du kan endre valget når som helst
+      på <a href={`${base}/cookies/`} class="cookie-link">cookie-sida</a>.
     </p>
   </div>
   <div class="cookie-actions">
@@ -19,23 +23,34 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </div>
 </div>
 
+<style>
+  /* Ved kraftig forstørrelse er banneret høyere enn skjermen. Da ruller det. */
+  .cookie-banner { max-height: calc(100vh - 32px); overflow-y: auto; }
+</style>
+
 <script>
-  const KEY = 'samtykke';
-  const banner = document.getElementById('cookie-banner');
+  import { harSvart, lagreSamtykke, paSamtykke } from '../utils/samtykke.ts';
 
-  function settSamtykke(verdi: string) {
-    try { localStorage.setItem(KEY, verdi); } catch (e) {}
-    banner?.classList.remove('show');
-    document.dispatchEvent(new CustomEvent('samtykke-endret', { detail: verdi }));
-  }
+  const banner = document.getElementById('cookie-banner')!;
+  let apnetFra: HTMLElement | null = null;
 
-  let lagret: string | null = null;
-  try { lagret = localStorage.getItem(KEY); } catch (e) {}
-  if (!lagret) banner?.classList.add('show');
+  if (!harSvart()) banner.classList.add('show');
 
-  document.getElementById('cookie-all')?.addEventListener('click', () => settSamtykke('alle'));
-  document.getElementById('cookie-necessary')?.addEventListener('click', () => settSamtykke('nodvendig'));
+  document.getElementById('cookie-all')!.addEventListener('click', () => lagreSamtykke({ kart: true, facebook: true }));
+  document.getElementById('cookie-necessary')!.addEventListener('click', () => lagreSamtykke({ kart: false, facebook: false }));
 
-  // Lar «Endre samtykke»-lenker (f.eks. på cookie-sida) åpne banneret igjen.
-  (window as any).visCookieBanner = () => banner?.classList.add('show');
+  // Skjules også når svaret gis på knappen i kartet eller Facebook-boksen.
+  paSamtykke(() => {
+    banner.classList.remove('show');
+    apnetFra?.focus();
+    apnetFra = null;
+  });
+
+  // «Endre samtykke» i bunnen av sida og på cookie-sida åpner banneret igjen.
+  document.querySelectorAll<HTMLElement>('[data-endre-samtykke]').forEach(knapp =>
+    knapp.addEventListener('click', () => {
+      apnetFra = knapp;
+      banner.classList.add('show');
+      banner.focus();
+    }));
 </script>

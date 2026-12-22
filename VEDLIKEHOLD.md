@@ -12,12 +12,12 @@ eller utvikler (T-Event) som gjør jobben.
 
 | Hva | Hvordan | Hvis det ryker |
 |-----|---------|----------------|
-| Ledige hyttedatoer | `update-availability.yml`, hver time. Leser avdelingens Outlook-kalender. | Kalenderen på sida fryser på gamle datoer. Jobben åpner en GitHub-sak («Automatisk jobb feiler: …», tildelt t-event) ved feil og lukker den når den virker igjen. |
-| Kurs og konferanser | `update-arrangementer.yml`, daglig 06:00 UTC (kjører i praksis 09:30–10:00). Henter fra fellesforbundet.no. | /aktuelt viser gamle arrangementer. Scriptet skriver ikke noe hvis kilden endrer seg — da beholdes forrige gode data med vilje. Det betyr også at feilen er **stille**: i nov. 2026 feilet jobben daglig i ~10 dager (kilden flyttet til WordPress, gammel URL ga 404) uten at noen merket det. Nå åpner jobben en GitHub-sak ved feil og lukker den når den virker igjen. |
+| Ledige hyttedatoer | `update-availability.yml`, planlagt kl. xx:17 og xx:47. GitHub hopper over mange av kjøringene, så regn med noen timer. Leser avdelingens Outlook-kalender. Sjekker også at sida viser samme datoer som repoet, og starter ny utrulling hvis ikke. | Kalenderen på sida fryser på gamle datoer. Det skjer med vilje hvis svaret ikke er en kalender, eller alle kommende bookinger er borte. Stemmer det at hytta er helt ledig: **Actions → Oppdater ledige datoer → Run workflow** og huk av «Godta at hytta ikke har noen kommende bookinger». Jobben åpner en GitHub-sak («Automatisk jobb feiler: …», tildelt t-event) ved feil og lukker den når den virker igjen. |
+| Kurs og konferanser | `update-arrangementer.yml`, daglig 06:23 UTC (GitHub kan forsinke den noen timer). Henter fra fellesforbundet.no og skriver bare når lista er endret. | /aktuelt viser gamle arrangementer. Scriptet skriver ikke noe hvis kilden endrer seg — da beholdes forrige gode data med vilje. Det betyr også at feilen er **stille**: i nov. 2026 feilet jobben daglig i ~10 dager (kilden flyttet til WordPress, gammel URL ga 404) uten at noen merket det. Nå åpner jobben en GitHub-sak ved feil og lukker den når den virker igjen. |
 | Påskeseksjonen | Datoen regnes ut for alle år (Meeus/Jones/Butcher). Vises 1. okt. → 2. påskedag. | — |
 | Årstall i bunnteksten | Settes av JavaScript. | — |
-| Vær og webkamera | Hentes live fra MET og Statens vegvesen. | Widgeten viser «Vær ikke tilgjengelig». Som regel forbigående hos kilden. |
-| Utrulling | Hver push til `main` bygger og legger ut på 30–40 sekunder. | Rødt kryss under **Actions**. |
+| Vær og webkamera | Hentes live fra MET og Statens vegvesen. | Widgeten viser «Vær ikke tilgjengelig», og kameraet «Kamerabildet er ikke tilgjengelig akkurat nå». Som regel forbigående hos kilden. |
+| Utrulling | Hver push til `main` bygger og legger ut på 30–40 sekunder. | Rødt kryss under **Actions**, og en GitHub-sak («Automatisk jobb feiler: Bygg og deploy») som lukkes av seg selv når det virker igjen. |
 
 **Én ting å vite:** bygget kjører `npm run valider` først. Er navnelistene
 ugyldige, stopper utrullingen og den gamle sida blir stående. Det er meningen.
@@ -34,6 +34,9 @@ ugyldige, stopper utrullingen og den gamle sida blir stående. Det er meningen.
 | **Ved bytte av tillitsvalgt med kontaktinfo** | Lederens telefon og e-post ligger i `src/data/tillitsvalgte.json`. | Avdelingen |
 | **Årlig** | Les gjennom /personvern, /cookies og /tilgjengelighet. Stemmer de fortsatt? Datoen «Sist oppdatert» skal justeres. | Utvikler |
 | **Årlig** | Sjekk at eksterne lenker lever (Lovdata, Arbeidstilsynet, UT.no, inatur). | Utvikler |
+| **Årlig** | Sjekk fakta mot kilden: `LO_FORBUND` i `src/config.ts` mot lo.no/hvem-vi-er/forbundene/, `MEDLEMSTALL` mot forbundets statistikk, bransjene med minstelønn på /lonn-tariff mot Arbeidstilsynet, og turtipsene mot UT.no. | Utvikler |
+| **Når anleggsveien til Kjennsvasshytta er ferdig** (etter planen ut 2027) | Fjern `KJENNSVASSVEIEN` i `src/config.ts`. | Utvikler |
+| **Før 30. april 2028** | Node 24 mister støtte. Bytt versjonen i `.node-version`. | Utvikler |
 
 ---
 
@@ -48,7 +51,7 @@ ugyldige, stopper utrullingen og den gamle sida blir stående. Det er meningen.
 | Legger til en **ny side** | Legg den inn i `SIDER` i `src/pages/llms.txt.ts`, og gi `<Layout>` både `title` og `titleEn`. |
 | Legger til en **ny ekstern tjeneste** | Åpne for den i CSP-en i `src/layouts/Layout.astro`, og beskriv den på /personvern og /cookies. |
 
-De fire kommandoene lager filer som **sjekkes inn i repoet**. De kjøres manuelt
+Kommandoene over lager filer som **sjekkes inn i repoet**. De kjøres manuelt
 ved behov, ikke som del av bygget.
 
 ---
@@ -63,8 +66,8 @@ av dem — hva som skjedde og hvorfor det ikke ble oppdaget — står i
   sluttet å virke da miniatyrene ble `<Bilde>`, og bildene ble strukket. Bruk
   `:global(img)` i scopet CSS som skal treffe innhold fra en komponent.
 - **Bygget typesjekker ikke `<script>`-blokker i .astro-filer.** En `ReferenceError`
-  der gir grønt bygg og ødelagt side. Kalenderen forsvant slik. Åpne sida i en
-  nettleser etter endringer i skript.
+  der gir grønt bygg og ødelagt side. Kalenderen forsvant slik. Kjør
+  `npm run typesjekk`, og åpne sida i en nettleser etter endringer i skript.
 - **Ikke fjern `compressHTML: true` eller `vite.build.cssTarget` i `astro.config.mjs`.**
   Astro 7 sin standard fjerner mellomrom mellom tekst og lenker («hyttedøra —se
   turtips») og endrer dermed oppslagsnøklene i ordbøkene. Vite 8 skriver ellers
@@ -73,7 +76,8 @@ av dem — hva som skjedde og hvorfor det ikke ble oppdaget — står i
 - **`Astro.*` kan bare brukes i frontmatter** (Astro 7). Brukt i malen gir det
   `Astro is not defined` ved bygg. Regn ut verdien i `---`-blokken.
 - **`define:vars`-skript kan ikke `import`-ere.** De blir klassiske inline-skript.
-  Bruker `window.ffhI18n`, satt av Layout. Gjelder BookingForm, WeatherWidget og takk.
+  Gjelder bare WeatherWidget, som bruker `window.ffhI18n` fra `src/i18n/bytt-sprak.ts`.
+  Skriv nye skript som vanlige `<script>`, de kan importere direkte.
 - **`import.meta.env` virker ikke i `define:vars`-skript.** Les env i frontmatter
   og send verdien inn.
 - **`data-en` inni et annet `data-en`** blir aldri oversatt — forelderen bytter ut
@@ -82,6 +86,15 @@ av dem — hva som skjedde og hvorfor det ikke ble oppdaget — står i
 - **Verdier som varierer må sendes som plassholdere**, ikke limes inn i strengen:
   `oversett('{antall} døgn', '{antall} nights', { antall })`. Ellers blir hver verdi
   sin egen ordboknøkkel.
+- **Alle fire skjemaene sendes av `src/utils/skjema.ts`.** Feilvisning, fokus, captcha,
+  tidsgrense og kallet til Web3Forms ligger der. Endre det der, ikke i hver side.
+- **Slutter captchaen å virke,** sjekk om Web3Forms har byttet sitekey
+  (`src/utils/captcha.ts`). Send en ekte prøvemelding fra hvert skjema etter større
+  endringer. Ingen av testene sender noe på ordentlig.
+- **Interne lenker skal ha skråstrek til slutt** (`/kontakt/`, `/umbukta/#ledige-datoer`).
+  Uten den svarer GitHub Pages med en omdirigering. `npm test` fanger glemte. Lenker
+  inni tekst er en del av ordboknøkkelen, så endres de, må ordbøkene følge med.
+- **Bruk aldri `npm audit fix --force`.** Den nedgraderer Astro til versjon 5.
 - **Repo-rulesetet kan blokkere bot-pushen.** Feilen er `GH013: Repository rule
   violations`. Det er rulesetet, ikke scriptet. Skjedde 30.08.–03.09.2026.
 - **Dekningstallet lyver om innhold som ikke er merket for oversettelse.** 100 %
@@ -104,9 +117,9 @@ av dem — hva som skjedde og hvorfor det ikke ble oppdaget — står i
 - **`&amp;` avkodes alltid SIST.** Gjøres den først, kan «&amp;shy;» bli til
   «&shy;» og så strippes som myk bindestrek. CodeQL fanget dette som
   `js/double-escaping`.
-- **HTML-entiteter må normaliseres likt tre steder.** `&`, `&shy;` og `&nbsp;`
-  ser ulike ut i kilden og i `innerHTML`. Normaliseringen ligger i
-  `Layout.astro`, `klient.ts` og `hent-tekster.mjs` — endrer du én, må alle med.
+- **Ordboknøkkelen lages bare i `src/i18n/nokkel.js`.** `&`, `&shy;` og `&nbsp;` ser
+  ulike ut i kilden og i `innerHTML`, så nettleseren og `hent-tekster.mjs` må bruke
+  samme regel. Lag ikke en kopi.
 - **`frame-ancestors` virker ikke i meta-CSP.** Sida kan rammes inn av andre. Krever
   en HTTP-header, som GitHub Pages ikke kan sette — bevisst valg per 7. sep. 2026.
 - **Prosjektet ligger i en iCloud-synket mappe.** `~/Documents` synkes av
@@ -121,7 +134,8 @@ av dem — hva som skjedde og hvorfor det ikke ble oppdaget — står i
   bare hindre *klikk*; datofeltene er vanlige `<input type="date">` og kan fylles
   direkte. Påskedatoene ble derfor sluppet gjennom en gang. Legger du inn en ny
   regel for hvilke datoer som er sperret, må både `Calendar.astro` og
-  `BookingForm.astro` kjenne den.
+  `BookingForm.astro` kjenne den. Reglene ligger i `src/utils/ledighet.ts`, som begge
+  importerer.
 - **`sizes` må regne med containerens padding.** `.container` har 16 px padding
   under 600 px, så et «fullbredde»-bilde er 380 px i et 412 px vindu, ikke
   `100vw`. Oppgir du for mye, henter mobilen en større variant enn nødvendig.
@@ -163,7 +177,11 @@ hvis du prøver å skrive inn en påskedato. Datoene regnes ut automatisk, men
 sperren er verdt et blikk siden den er lett å brekke ved en omskriving.
 
 **Dependabot** foreslår sikkerhetsoppdateringer automatisk som pull requests.
-De skal ses over og merges — bygg-sjekken kjører på hver PR.
+De skal ses over og slås sammen innen to uker når bygg-sjekken er grønn.
+
+**Før større endringer og ved årskontrollen:** `npm test`, `npm run typesjekk`,
+`npm run tekster -- --sjekk` og `npm run uu` (oppsettet står øverst i
+`tests/nettleser/uu.mjs`). De tre første kjøres også av bygg-sjekken.
 
 ---
 
@@ -182,8 +200,8 @@ Disse styres i andres kontrollpanel og kan ikke fikses i koden.
 
 > ### ⚠️ Aldri en cache-regel som treffer bredt
 >
-> `/availability.json` er hyttekalenderens ledige datoer. Den oppdateres **hver
-> time** av `update-availability.yml` og har **ikke** hash i filnavnet. Får den
+> `/availability.json` er hyttekalenderens ledige datoer. Den oppdateres **flere
+> ganger i døgnet** av `update-availability.yml` og har **ikke** hash i filnavnet. Får den
 > lang TTL, viser bookingkalenderen utdaterte ledige datoer i like lang tid.
 > Det samme gjelder `/i18n/*.json`, sitemapet og HTML-en. Alle disse skal bli
 > stående på `max-age=600`.

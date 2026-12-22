@@ -1,14 +1,15 @@
 ---
 // Kalenderkomponent — viser ledig/opptatt/loddtrekning.
-// Faktisk data og rendring skjer client-side via calendar.ts.
+// Dagene tegnes i nettleseren. Datoreglene ligger i src/utils/ledighet.ts og deles
+// med BookingForm.
 ---
 
-<div class="cal" id="cal" aria-label="Ledighetskalender for Umbukta" data-en-aria="Availability calendar for Umbukta">
+<div class="cal" id="cal" role="group" aria-label="Ledighetskalender for Umbukta" data-en-aria="Availability calendar for Umbukta">
   <div class="cal-head">
-    <b id="cal-title" data-en="Loading calendar…">Laster kalender…</b>
+    <b id="cal-title" aria-live="polite" data-en="Loading calendar…">Laster kalender…</b>
     <div class="cal-nav">
-      <button id="cal-prev" aria-label="Forrige måned" data-en-aria="Previous month">‹</button>
-      <button id="cal-next" aria-label="Neste måned" data-en-aria="Next month">›</button>
+      <button type="button" id="cal-prev" aria-label="Forrige måned" data-en-aria="Previous month">‹</button>
+      <button type="button" id="cal-next" aria-label="Neste måned" data-en-aria="Next month">›</button>
     </div>
   </div>
   <button type="button" id="cal-neste" class="cal-neste" style="display:none;"></button>
@@ -16,321 +17,255 @@
     <span data-en="Mon">Man</span><span data-en="Tue">Tir</span><span data-en="Wed">Ons</span>
     <span data-en="Thu">Tor</span><span data-en="Fri">Fre</span><span data-en="Sat">Lør</span><span data-en="Sun">Søn</span>
   </div>
-  <div class="cal-grid" id="cal-grid" role="grid" aria-label="Dager" data-en-aria="Days"></div>
-  <div class="cal-legend" aria-label="Tegnforklaring" data-en-aria="Legend">
+  <div class="cal-grid" id="cal-grid" role="group" aria-label="Dager" data-en-aria="Days"></div>
+  <p class="cal-status" id="cal-status" role="status" data-en="Choose a check-in day.">Velg innsjekksdag.</p>
+  <a href="#booking" class="btn btn-secondary btn-block cal-videre" id="cal-videre" style="display:none;" data-en="Continue to the form">Fortsett til skjemaet</a>
+  <div class="cal-legend" role="group" aria-label="Tegnforklaring" data-en-aria="Legend">
     <span><span class="swatch" style="background:#fff; border:1px solid var(--kantlinje);"></span><span data-i18n="cal_ledig">Ledig</span></span>
     <span><span class="swatch" style="background:var(--rosa);"></span><span data-i18n="cal_opptatt">Opptatt</span></span>
-    <span><span class="swatch" style="background:var(--rod);"></span><span data-i18n="cal_valgt">Valgt</span></span>
+    <span><span class="swatch" style="background:linear-gradient(90deg, var(--rod) 50%, #dce5fb 50%);"></span><span data-i18n="cal_valgt">Valgt</span></span>
     <span><span class="swatch" style="background:var(--gul);"></span><span data-i18n="cal_lodd">Påskeloddtrekning</span></span>
   </div>
   <p class="cal-note" data-i18n="cal_note">
-    Gule dager = påskeloddtrekning. Kalender oppdateres ca. én gang i timen.
+    Gule dager = påskeloddtrekning. Kalenderen oppdateres vanligvis flere ganger i døgnet.
   </p>
-  <p id="cal-lodd-melding" class="cal-lodd-melding" role="status" aria-live="polite" style="display:none;"></p>
 </div>
 
+<style>
+  /* Dagene lages av skriptet og har ikke scope-attributtet, derfor :global */
+  .cal :global(button.day) { width: 100%; padding: 0; }
+  .cal :global(.skjult-tekst) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cal-grid { position: relative; }
+  .cal-status { margin-top: 14px; font-size: 14px; font-weight: 600; line-height: 1.5; color: var(--morkbla); }
+  .cal-status.varsel { padding: 10px 12px; background: rgba(252,203,0,.14); border: 1px solid rgba(252,203,0,.45); border-radius: 4px; }
+  .cal-videre { margin-top: 10px; }
+</style>
+
 <script>
-import { getRelevantEaster, isEasterSectionVisible, getEasterPeriods, getEasterDatesRange } from '../utils/easter.ts';
+import { getRelevantEaster, isEasterSectionVisible, getEasterPeriods } from '../utils/easter.ts';
+import { isoDato, lesDato, iDag, nesteDag, treffer, hentLedighet, PASKEDAGER, type Ledighet } from '../utils/ledighet.ts';
 import { oversett, locale, paSprakendring } from '../i18n/klient.ts';
 
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+let ledighet: Ledighet = { opptatt: new Set(), kjent: false };
 
-interface Availability {
-  lastUpdated: string;
-  bookedDates: string[];
-}
+// Datoene i skjemaet er fasiten. Kalenderen skriver dit og leser tilbake, så de to
+// aldri kan vise ulike datoer.
+let valgtFra: string | null = null;
+let valgtTil: string | null = null;
 
-let availability: Availability = { lastUpdated: '', bookedDates: [] };
-// Map(ISO-dato → påskeår). Dekker alle år framover, så gule dager vises uansett
-// hvor langt fram i kalenderen man blar, og vi vet hvilket år en dato hører til.
-let easterDates: Map<string, number> = new Map();
+let visAr    = new Date().getFullYear();
+let visManed = new Date().getMonth(); // 0-indeksert
 
-// Datoer valgt av bruker (for booking-skjema)
-let selectedFrom: string | null = null;
-let selectedTo:   string | null = null;
-
-// Vis inneværende måned ved oppstart
-let viewYear  = new Date().getFullYear();
-let viewMonth = new Date().getMonth(); // 0-indexed
-
-const grid   = document.getElementById('cal-grid')!;
-const title  = document.getElementById('cal-title')!;
-const btnPrev = document.getElementById('cal-prev')!;
-const btnNext = document.getElementById('cal-next')!;
+const grid     = document.getElementById('cal-grid')!;
+const tittel   = document.getElementById('cal-title')!;
+const status   = document.getElementById('cal-status')!;
+const videre   = document.getElementById('cal-videre')!;
+const neste    = document.getElementById('cal-neste')!;
+const fraInput = document.getElementById('booking-fra') as HTMLInputElement;
+const tilInput = document.getElementById('booking-til') as HTMLInputElement;
 
 // Månedsnavn hentes fra Intl i stedet for egne tabeller — da stemmer de på
 // alle språk, ikke bare norsk og engelsk.
-function manedsnavn(ar: number, maned: number): string {
-  const navn = new Date(ar, maned, 1).toLocaleDateString(locale(), { month: 'long' });
+function manedsnavn(): string {
+  const navn = new Date(visAr, visManed, 1).toLocaleDateString(locale(), { month: 'long' });
   return navn.charAt(0).toUpperCase() + navn.slice(1);
 }
+const fmtDato = (iso: string) =>
+  lesDato(iso).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'long' });
 
-function isoDate(y: number, m: number, d: number): string {
-  return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-}
+const erSperret = (iso: string) => ledighet.opptatt.has(iso) || PASKEDAGER.has(iso);
 
-function parseIso(s: string): Date {
-  const [y,m,d] = s.split('-').map(Number);
-  return new Date(y, m-1, d);
-}
+// Skjemaet godtar ikke utsjekk på en sperret dag. En ledig dag rett før en slik
+// dag har derfor ingen gyldig utsjekk, og kan ikke være innsjekksdag.
+const kanSjekkeInn = (iso: string) => !erSperret(iso) && !erSperret(nesteDag(iso));
 
-// Sjekker om nettene [fra, til) inneholder en opptatt dato (utsjekk-dagen er ledig).
-// Sant hvis perioden inneholder en dag man ikke kan booke. Påskedagene teller
-// med: de er gule og kan ikke klikkes direkte, men uten sjekken her kunne man
-// klikke før og etter påsken og få et utvalg som spente rett over den.
-function rangeHarOpptatt(fra: string, til: string): boolean {
-  const d = parseIso(fra), end = parseIso(til);
-  while (d < end) {
-    const iso = isoDate(d.getFullYear(), d.getMonth(), d.getDate());
-    if (availability.bookedDates.includes(iso) || easterDates.has(iso)) return true;
-    d.setDate(d.getDate() + 1);
-  }
-  return false;
-}
+// Påskedagene teller med: de er gule og kan ikke velges, men uten sjekken her kunne
+// man klikket før og etter påsken og fått et utvalg som spente rett over den.
+const harSperret = (fra: string, til: string) =>
+  treffer(fra, til, ledighet.opptatt) || treffer(fra, til, PASKEDAGER.keys());
 
-function renderCalendar() {
-  const today = new Date(); today.setHours(0,0,0,0);
-  const firstDay = new Date(viewYear, viewMonth, 1);
-  const lastDay  = new Date(viewYear, viewMonth + 1, 0);
+function tegnKalender() {
+  // Bare ved faktisk månedsbytte: tittelen er aria-live og ville ellers blitt lest
+  // opp for hvert dagvalg.
+  const overskrift = `${manedsnavn()} ${visAr}`;
+  if (tittel.textContent !== overskrift) tittel.textContent = overskrift;
 
-  // Ukedag for 1. i måneden: mandag=0
-  let startDow = firstDay.getDay(); // 0=søn..6=lør
-  startDow = startDow === 0 ? 6 : startDow - 1; // Gjør man=0
+  const idag = iDag();
+  const forskyvning = (new Date(visAr, visManed, 1).getDay() + 6) % 7; // mandag = 0
+  const antallDager = new Date(visAr, visManed + 1, 0).getDate();
+  let html = '<div class="day tom" aria-hidden="true"></div>'.repeat(forskyvning);
 
-  title.textContent = `${manedsnavn(viewYear, viewMonth)} ${viewYear}`;
+  for (let d = 1; d <= antallDager; d++) {
+    const dato = new Date(visAr, visManed, d);
+    const iso = isoDato(dato);
+    const iPerioden = valgtTil ? iso >= valgtFra! && iso <= valgtTil : iso === valgtFra;
+    const ende = iso === valgtFra || iso === valgtTil;
+    let type = 'ledig';
+    let merknad = '';
 
-  let html = '';
-
-  // Tomme celler for å justere første dag
-  for (let i = 0; i < startDow; i++) {
-    html += '<div class="day tom" aria-hidden="true"></div>';
-  }
-
-  for (let d = 1; d <= lastDay.getDate(); d++) {
-    const iso = isoDate(viewYear, viewMonth, d);
-    const date = parseIso(iso);
-    const isToday = date.getTime() === today.getTime();
-    const isPast  = date < today;
-
-    let cls = 'day';
-    let label = String(d);
-    let role  = 'gridcell';
-    let ariaLabel = `${d}. ${manedsnavn(viewYear, viewMonth)} ${viewYear}`;
-    let clickable = false;
-    let tabIndex = '-1';
-
-    if (isPast) {
-      cls += ' fortid';
-      ariaLabel += oversett(' (fortid)', ' (past)');
-    } else if (easterDates.has(iso)) {
-      cls += ' lodd';
-      ariaLabel += oversett(' (loddtrekning — påske)', ' (draw — Easter)');
-      clickable = true;
-    } else if (availability.bookedDates.includes(iso)) {
-      cls += ' opptatt';
-      ariaLabel += oversett(' (opptatt)', ' (booked)');
-    } else {
-      // Ledig
-      if (selectedFrom && selectedTo) {
-        const f = parseIso(selectedFrom);
-        const t = parseIso(selectedTo);
-        if (iso === selectedFrom || iso === selectedTo) {
-          cls += ' valgt';
-        } else if (date > f && date < t) {
-          cls += ' rekkevidde';
-        } else {
-          cls += ' ledig';
-          clickable = true;
-        }
-      } else if (selectedFrom && !selectedTo) {
-        if (iso === selectedFrom) {
-          cls += ' valgt';
-        } else if (date > parseIso(selectedFrom)) {
-          cls += ' ledig';
-          clickable = true;
-        } else {
-          cls += ' ledig';
-          clickable = true;
-        }
-      } else {
-        cls += ' ledig';
-        clickable = true;
-      }
-      tabIndex = '0';
+    // Mellomrommet foran merknaden står utenfor oversett(), som trimmer teksten.
+    if (iso < idag) {
+      type = 'fortid';
+      merknad = oversett('(fortid)', '(past)');
+    } else if (PASKEDAGER.has(iso)) {
+      type = 'lodd';
+      merknad = oversett('(loddtrekning — påske)', '(draw — Easter)');
+    } else if (ledighet.opptatt.has(iso)) {
+      type = 'opptatt';
+      merknad = oversett('(opptatt)', '(booked)');
+    } else if (iPerioden) {
+      type = ende ? 'valgt' : 'rekkevidde';
+      if (iso === valgtFra) merknad = `(${oversett('Fra dato', 'Check-in date')})`;
+      if (iso === valgtTil) merknad = `(${oversett('Til dato', 'Check-out date')})`;
     }
+    if (iso === idag) merknad = `${merknad} ${oversett('(i dag)', '(today)')}`.trim();
 
-    if (isToday) ariaLabel += oversett(' (i dag)', ' (today)');
-
-    html += `<div
-      class="${cls}"
-      role="${role}"
-      data-date="${iso}"
-      aria-label="${ariaLabel}"
-      ${clickable ? `tabindex="${tabIndex}"` : ''}
-    >${label}</div>`;
+    const navn = `${dato.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })} ${merknad}`.trim();
+    html += type === 'fortid' || type === 'opptatt'
+      ? `<div class="day ${type}"><span aria-hidden="true">${d}</span><span class="skjult-tekst">${navn}</span></div>`
+      : `<button type="button" class="day ${type}" data-date="${iso}" aria-label="${navn}"${
+          type === 'lodd' ? '' : ` aria-pressed="${iPerioden}"`}>${d}</button>`;
   }
-
   grid.innerHTML = html;
-
-  // Klikkhåndtering
-  grid.querySelectorAll<HTMLElement>('.day.ledig, .day.lodd').forEach(el => {
-    el.addEventListener('click', () => handleDayClick(el.dataset.date!));
-    el.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        handleDayClick(el.dataset.date!);
-      }
-    });
-  });
 }
 
-// Info-melding for gule (påskeloddtrekning) dager når påmelding for DET året
-// ikke er åpnet ennå. Meldingen bruker det klikkede årets åpningsdato.
-let loddMeldingVist = false;
-let loddMeldingAar = 0;
-function visLoddMelding(aar: number) {
-  const el = document.getElementById('cal-lodd-melding');
-  if (!el) return;
-  const ep = getEasterPeriods(aar);
-  const dato = ep.registrationStart.toLocaleDateString(locale(),
-    { day: 'numeric', month: 'long', year: 'numeric' });
-  el.textContent = oversett(
-    'Påskeloddtrekningen for {ar} er ikke åpen ennå — påmelding åpner {dato}.',
-    'The Easter draw for {ar} is not open yet — registration opens {dato}.',
-    { ar: aar, dato });
-  el.style.display = '';
-  loddMeldingVist = true;
-  loddMeldingAar = aar;
-}
-function skjulLoddMelding() {
-  const el = document.getElementById('cal-lodd-melding');
-  if (el) el.style.display = 'none';
-  loddMeldingVist = false;
+// ── Linja under rutenettet ──────────────────────────────────────────
+// Et varsel lagres som funksjon, så det kan skrives på nytt ved språkbytte.
+let varsel: (() => string) | null = null;
+
+function visStatus() {
+  let tekst: string;
+  if (varsel) tekst = varsel();
+  else if (!valgtFra) tekst = oversett('Velg innsjekksdag.', 'Choose a check-in day.');
+  else if (!valgtTil) tekst = oversett('Innsjekk {dato}. Velg utsjekksdag.', 'Check-in {dato}. Choose a check-out day.', { dato: fmtDato(valgtFra) });
+  else tekst = oversett('Valgt: {fra} – {til}. Datoene er fylt inn i skjemaet.', 'Selected: {fra} – {til}. The dates are filled in on the form.',
+    { fra: fmtDato(valgtFra), til: fmtDato(valgtTil) });
+  if (status.textContent !== tekst) status.textContent = tekst;
+  status.classList.toggle('varsel', varsel !== null);
+  videre.style.display = valgtTil ? '' : 'none';
 }
 
-function handleDayClick(iso: string) {
-  if (easterDates.has(iso)) {
-    const aar = easterDates.get(iso)!;
-    const now = new Date();
-    const relevant = getRelevantEaster(now);
-    // Er påmeldingsskjemaet oppe for NETTOPP dette året? (skjemaet gjelder alltid
-    // det kommende året) → scroll dit. Ellers: fortell når DETTE årets påmelding åpner.
-    if (aar === relevant.year && isEasterSectionVisible(now)) {
-      skjulLoddMelding();
-      document.getElementById('paske-seksjon')?.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      visLoddMelding(aar);
-    }
+const ukjentLedighet = () => oversett(
+  'Vi får ikke hentet ledige datoer akkurat nå. Send forespørselen likevel, så sjekker avdelingen om datoen er ledig.',
+  'We cannot load the available dates right now. Send your request anyway, and the office will check whether the date is free.');
+
+// ── Valg av dager ───────────────────────────────────────────────────
+function velgPaskedag(iso: string) {
+  const ar = PASKEDAGER.get(iso)!;
+  const now = new Date();
+  // Er påmeldingsskjemaet oppe for NETTOPP dette året? (skjemaet gjelder alltid
+  // det kommende året) → scroll dit. Ellers: fortell når DETTE årets påmelding åpner.
+  if (ar === getRelevantEaster(now).year && isEasterSectionVisible(now)) {
+    document.getElementById('paske-seksjon')?.scrollIntoView();
+    visStatus();
     return;
   }
-  skjulLoddMelding();
+  varsel = () => oversett(
+    'Påskeloddtrekningen for {ar} er ikke åpen ennå — påmelding åpner {dato}.',
+    'The Easter draw for {ar} is not open yet — registration opens {dato}.',
+    { ar, dato: getEasterPeriods(ar).registrationStart.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }) });
+  visStatus();
+}
 
-  if (!selectedFrom || (selectedFrom && selectedTo)) {
-    // Start ny valg
-    selectedFrom = iso;
-    selectedTo   = null;
+function velgDag(iso: string) {
+  varsel = null;
+  if (PASKEDAGER.has(iso)) { velgPaskedag(iso); return; }
+
+  // Andre klikk er utsjekk, hvis perioden er gyldig. Ellers starter et nytt valg.
+  if (valgtFra && !valgtTil && iso > valgtFra && !harSperret(valgtFra, iso)) {
+    skrivTilSkjema(valgtFra, iso);
+  } else if (kanSjekkeInn(iso)) {
+    skrivTilSkjema(iso, '');
   } else {
-    // Andre klikk = til-dato. Hvis perioden ville spenne over opptatte netter,
-    // start i stedet et nytt valg fra denne dagen.
-    if (iso <= selectedFrom || rangeHarOpptatt(selectedFrom, iso)) {
-      selectedFrom = iso;
-      selectedTo   = null;
-    } else {
-      selectedTo = iso;
-    }
+    varsel = () => oversett('Du kan ikke sjekke inn {dato}, for dagen etter er ikke ledig. Velg en annen dag.',
+      'You cannot check in on {dato}, because the following day is not available. Choose another day.', { dato: fmtDato(iso) });
+    visStatus();
   }
-  renderCalendar();
-  updateBookingForm();
 }
 
-function updateBookingForm() {
-  const fromInput = document.getElementById('booking-fra') as HTMLInputElement | null;
-  const toInput   = document.getElementById('booking-til') as HTMLInputElement | null;
-  if (fromInput && selectedFrom) fromInput.value = selectedFrom;
-  if (toInput   && selectedTo)   toInput.value   = selectedTo;
-  // Utløs change-event for prisberegning
-  fromInput?.dispatchEvent(new Event('change'));
-  toInput?.dispatchEvent(new Event('change'));
+function skrivTilSkjema(fra: string, til: string) {
+  fraInput.value = fra;
+  tilInput.value = til;
+  // bubbles: lytteren under tar det derfra, akkurat som når datoen er skrevet inn.
+  fraInput.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-// Eksporter valgte datoer for bruk av BookingForm
-(window as typeof window & { getCalSelection: () => {from:string|null; to:string|null} })
-  .getCalSelection = () => ({ from: selectedFrom, to: selectedTo });
-
-// «Neste ledige»-hint: første dato fra i dag som verken er opptatt eller påske.
-function fmtDato(iso: string): string {
-  return parseIso(iso).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'long' });
-}
-function finnNesteLedige(): string | null {
-  const d = new Date(); d.setHours(0,0,0,0);
-  for (let i = 0; i < 400; i++) {
-    const iso = isoDate(d.getFullYear(), d.getMonth(), d.getDate());
-    if (!availability.bookedDates.includes(iso) && !easterDates.has(iso)) return iso;
-    d.setDate(d.getDate() + 1);
+function lesFraSkjema() {
+  const fra = fraInput.value;
+  const til = tilInput.value;
+  const gyldigFra = fra >= iDag() && !erSperret(fra);
+  const nyFra = gyldigFra ? fra : null;
+  const nyTil = gyldigFra && til > fra && !harSperret(fra, til) ? til : null;
+  if (nyFra === valgtFra && nyTil === valgtTil) return;
+  // Vis måneden den nye innsjekken ligger i, men ikke bla når bare utsjekk endres.
+  if (nyFra && nyFra !== valgtFra) {
+    visAr = lesDato(nyFra).getFullYear();
+    visManed = lesDato(nyFra).getMonth();
   }
-  return null;
+  valgtFra = nyFra;
+  valgtTil = nyTil;
+  varsel = null;
+  tegnKalender();
+  visStatus();
 }
-function oppdaterNesteLedige() {
-  const el = document.getElementById('cal-neste');
-  if (!el) return;
-  const iso = finnNesteLedige();
-  if (!iso) { el.style.display = 'none'; return; }
-  const today = new Date();
-  const todayIso = isoDate(today.getFullYear(), today.getMonth(), today.getDate());
-  el.style.display = '';
-  el.dataset.date = iso;
-  el.innerHTML = iso === todayIso
-    ? oversett('Ledig fra i dag →', 'Available from today →')
-    : oversett('Neste ledige: <b>{dato}</b> →', 'Next available: <b>{dato}</b> →', { dato: fmtDato(iso) });
-}
-document.getElementById('cal-neste')?.addEventListener('click', (e) => {
-  const iso = (e.currentTarget as HTMLElement).dataset.date;
+// På document, så skjemaets egne lyttere har kjørt ferdig først.
+document.addEventListener('change', e => {
+  if (e.target === fraInput || e.target === tilInput) lesFraSkjema();
+});
+// Ved «Tilbake» fyller nettleseren inn gamle verdier uten å melde change.
+window.addEventListener('pageshow', lesFraSkjema);
+
+grid.addEventListener('click', e => {
+  const iso = (e.target as HTMLElement).closest<HTMLElement>('button.day')?.dataset.date;
   if (!iso) return;
-  const d = parseIso(iso);
-  // Naviger til riktig måned OG velg datoen som startdato — gir synlig
-  // tilbakemelding (dagen markeres) også når vi allerede står på måneden,
-  // og starter bookingen på første ledige dag.
-  viewYear = d.getFullYear(); viewMonth = d.getMonth();
-  selectedFrom = iso;
-  selectedTo = null;
-  renderCalendar();
-  updateBookingForm();
-  document.getElementById('cal')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  velgDag(iso);
+  // Rutenettet er tegnet på nytt, så knappen som hadde fokus er borte.
+  grid.querySelector<HTMLElement>(`[data-date="${iso}"]`)?.focus({ preventScroll: true });
 });
 
-// Nav-knapper
-btnPrev.addEventListener('click', () => {
-  viewMonth--;
-  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
-  renderCalendar();
-});
-btnNext.addEventListener('click', () => {
-  viewMonth++;
-  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
-  renderCalendar();
-});
-
-// Hent availability.json og easter-datoer, render
-async function init() {
-  try {
-    const res = await fetch(`${base}/availability.json`);
-    if (res.ok) availability = await res.json();
-  } catch { /* Faller tilbake til tom liste */ }
-
-  // Marker påskedatoer fra det relevante (kommende) året og 10 år fram.
-  const startAar = getRelevantEaster(new Date()).year;
-  easterDates = getEasterDatesRange(startAar, startAar + 10);
-
-  renderCalendar();
-  oppdaterNesteLedige();
+// ── «Neste ledige» ──────────────────────────────────────────────────
+function visNesteLedige() {
+  let iso = iDag();
+  for (let i = 0; i < 400 && !kanSjekkeInn(iso); i++) iso = nesteDag(iso);
+  const finnes = ledighet.kjent && kanSjekkeInn(iso);
+  neste.style.display = finnes ? '' : 'none';
+  if (!finnes) return;
+  neste.dataset.date = iso;
+  neste.innerHTML = oversett('Neste ledige: <b>{dato}</b> →', 'Next available: <b>{dato}</b> →', { dato: fmtDato(iso) });
 }
+neste.addEventListener('click', () => {
+  const iso = neste.dataset.date!;
+  // Bla dit også når datoen alt er valgt, men brukeren har bladd videre.
+  visAr = lesDato(iso).getFullYear();
+  visManed = lesDato(iso).getMonth();
+  skrivTilSkjema(iso, '');
+  tegnKalender();
+  document.getElementById('cal')?.scrollIntoView({ block: 'nearest' });
+});
 
-init();
+// ── Månedsbytte ─────────────────────────────────────────────────────
+function bla(antall: number) {
+  const d = new Date(visAr, visManed + antall, 1);
+  visAr = d.getFullYear();
+  visManed = d.getMonth();
+  tegnKalender();
+}
+document.getElementById('cal-prev')!.addEventListener('click', () => bla(-1));
+document.getElementById('cal-next')!.addEventListener('click', () => bla(1));
+
+hentLedighet().then(svar => {
+  ledighet = svar;
+  lesFraSkjema();
+  if (!svar.kjent) varsel = ukjentLedighet;
+  tegnKalender();
+  visNesteLedige();
+  if (varsel) visStatus();
+});
 
 // Tegn kalenderen på nytt ved språkbytte (månedsnavn, datoer, hint)
 paSprakendring(() => {
-  renderCalendar();
-  oppdaterNesteLedige();
-  if (loddMeldingVist) visLoddMelding(loddMeldingAar);
+  tegnKalender();
+  visNesteLedige();
+  visStatus();
 });
 </script>

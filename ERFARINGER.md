@@ -158,8 +158,8 @@ Nøkkelen ville i tillegg ikke lenger matche kjøretiden, så oversettelsen av d
 avsnittet ville stille falt tilbake til norsk.
 
 **Regelen:** `&amp;` avkodes ALLTID sist. Den kan lage nye entiteter av tekst
-som ikke var ment som entiteter. Samme rekkefølge er nå brukt i alle tre
-normaliseringene.
+som ikke var ment som entiteter. Regelen ligger nå bare ett sted,
+`src/i18n/nokkel.js`.
 
 **Lærdom:** en statisk analyse som melder noe i egen verktøykode er verdt å
 lese, ikke bare kvittere ut. Denne fant en reell feil jeg hadde skrevet.
@@ -199,7 +199,8 @@ bare om kalenderen så riktig ut. To komponenter, én regel, én implementasjon.
 **Løsningen:** påskedatoene regnes ut ved bygg og sendes inn til skjemaet via
 `define:vars` (skriptet kan ikke importere, og å lese dem fra kalenderen på
 `window` ville gitt et kappløp om lasterekkefølge). Begge komponentene sjekker
-nå samme liste, og `rangeHarOpptatt` teller påske som sperret.
+nå samme liste, og `rangeHarOpptatt` teller påske som sperret. *(Desember 2026:
+datoreglene ligger i `src/utils/ledighet.ts`, og begge komponentene importerer dem.)*
 
 **Lærdom:** når noe skal være umulig, spør *hvor mange veier fører inn dit*.
 Et klikk i kalenderen er én vei; å skrive i feltet er en annen. En sperre som
@@ -216,6 +217,17 @@ som kalenderen, der dagen ikke lar seg klikke.
 
 **Lærdom nummer to:** test den handlingen brukeren beskrev, ikke den nærmeste
 som er lett å automatisere. «Velge» og «sende inn» er ikke det samme.
+
+### Feilfeltet ble stående utenfor skjermen, men bare i Safari
+
+**Hva skjedde:** Etter en innsending med feil skal første feil få fokus og rulles
+fram. Det virket i Chrome og Firefox. I WebKit ble feltet stående utenfor skjermen.
+
+**Hvorfor:** Safari avbryter myk rulling (`scroll-behavior: smooth`) når
+`scrollIntoView()` kalles rett etter `focus()`.
+
+**Etter dette:** `gaTil` i `src/utils/skjema.ts` bruker `behavior: 'instant'`.
+Skript som flytter fokus og ruller, prøves også i WebKit (Playwright har den).
 
 ### Grønt bygg, forvrengte bilder
 

@@ -38,7 +38,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
       <section>
         <h2 style="font-size:20px; font-weight:800; color:var(--tekst); margin-bottom:8px;" data-en="Payment">Betaling</h2>
-        <p data-en="Payment is made by bank transfer to the branch's account. Use the payment reference shown on the confirmation page so we can match your payment to your booking. The booking is held until payment is registered within the stated deadline.">
+        <p data-en={`Payment is made by bank transfer to the branch's account <strong>${KONTONUMMER}</strong>. Use the payment reference shown on the confirmation page so we can match your payment to your booking. The booking is held until payment is registered within the stated deadline.`}>
           Betaling skjer ved bankoverføring til avdelingens konto <strong>{KONTONUMMER}</strong>. Bruk
           betalingsreferansen du får på bekreftelsessida, slik at vi kan koble betalingen til bookingen din.
           Bookingen holdes av til betalingen er registrert innen oppgitt frist.
@@ -63,11 +63,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
       <section>
         <h2 style="font-size:20px; font-weight:800; color:var(--tekst); margin-bottom:8px;" data-en="Responsibility and house rules">Ansvar og husregler</h2>
-        <p data-en={`The cabin is rented as-is. The renter is responsible for leaving it clean and tidy, and must replace or compensate for damage and missing items beyond normal wear. The branch is not liable for personal belongings or for injury/loss during the stay. Full house rules and practical info are on <a href="${base}/umbukta" class="btn-link">the cabin page</a>.`}>
+        <p data-en={`The cabin is rented as-is. The renter is responsible for leaving it clean and tidy, and must replace or compensate for damage and missing items beyond normal wear. The branch is not liable for personal belongings or for injury/loss during the stay. Full house rules and practical info are on <a href="${base}/umbukta/" class="btn-link">the cabin page</a>.`}>
           Hytta leies ut som den er. Leietaker er ansvarlig for å forlate den ryddig og rengjort, og må erstatte
           skader og manglende inventar utover normal slitasje. Avdelingen er ikke ansvarlig for personlige
           eiendeler eller for skade/tap under oppholdet. Fullstendige husregler og praktisk info står på
-          <a href={`${base}/umbukta`} class="btn-link">hyttesida</a>.
+          <a href={`${base}/umbukta/`} class="btn-link">hyttesida</a>.
         </p>
       </section>
 

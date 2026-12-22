@@ -1,12 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { KONTONUMMER } from '../config.ts';
+import { KONTONUMMER, KONTAKT } from '../config.ts';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <Layout
-  title="Takk for forespørselen — Fellesforbundet Helgeland Hytteutleie"
-  titleEn="Thank you for your request — Fellesforbundet Helgeland Cabin Rental"
+  title="Takk for forespørselen — Fellesforbundet Helgeland avd. 143"
+  titleEn="Thank you for your request — Fellesforbundet Helgeland branch 143"
   description="Vi har mottatt din bookingforespørsel for Hytta i Umbukta. Her finner du betalingsinstruksen."
   ogImage="/images/og/og-hytter.jpg"
   ogImageAlt="Hytta i Umbukta — mørkbeiset tømmerhytte med terrasse i fjellet"
@@ -15,7 +15,21 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <div style="background:var(--flate); min-height:70vh;">
     <div class="container section">
 
-      <div class="receipt">
+      <!-- Åpnes sida uten kvitteringsdata (ny fane, lagret lenke), har vi ikke noe å
+           kvittere for. Skriptet bytter da ut toppen med #takk-tom. -->
+      <div class="receipt" id="takk-tom" style="display:none;">
+        <h1 class="h1" style="font-size:clamp(28px,4vw,40px); margin-bottom:12px;" data-en="No request to show">Ingen forespørsel å vise</h1>
+        <p class="lead" style="margin:0 auto;"
+           data-en="The receipt is only available in the browser tab you sent the request from. If you have questions about a request, please contact us.">
+          Kvitteringen finnes bare i fanen du sendte forespørselen fra. Lurer du på noe om en forespørsel, ta kontakt med oss.
+        </p>
+        <p style="margin-top:14px;">
+          <a href={`tel:+47${KONTAKT.telefon}`} class="btn-link">{KONTAKT.telefonFormatert}</a> ·
+          <a href={`mailto:${KONTAKT.epost}`} class="btn-link">{KONTAKT.epost}</a>
+        </p>
+      </div>
+
+      <div class="receipt" id="takk-kvittering">
         <span class="receipt-check">
           <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M5 12.5l4.5 4.5L19 7.5"/>
@@ -31,7 +45,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </p>
       </div>
 
-      <!-- Betalingsinfo-kortet (fylles inn fra URL-params) -->
+      <!-- Betalingsinfo-kortet (fylles inn av skriptet) -->
       <div class="card card-pad" style="max-width:680px; margin:36px auto 22px; padding:30px;" id="takk-detaljer">
         <h2 class="h2" style="font-size:20px; margin-bottom:20px;" data-i18n="takk_payment_title">
           Betalingsinstruks
@@ -67,7 +81,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         </p>
       </div>
 
-      <div style="text-align:center; margin-bottom:16px;">
+      <div style="text-align:center; margin-bottom:16px;" id="takk-registrert">
         <div class="alert alert-green" style="max-width:680px; margin:0 auto 22px; text-align:left;">
           <span class="ic">✓</span>
           <p style="font-size:14.5px; line-height:1.6;"
@@ -94,7 +108,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
   /* Print: rendyrk betalingsinstruksen (skjul chrome/knapper, hvit bakgrunn) */
   @media print {
-    .site-header, .site-footer, #cookie-banner, .takk-actions, .receipt-check, .btn { display: none !important; }
+    /* Topp, bunn, brødsmule og banner ligger i andre komponenter og treffes bare med :global */
+    :global(.site-header), :global(.site-footer), :global(.brodsmule), :global(#cookie-banner),
+    .takk-actions, .receipt-check, .btn { display: none !important; }
     :global(body) { background: #fff !important; }
     .receipt, .card, .alert { box-shadow: none !important; }
     .card, .alert { border: 1px solid #ccc !important; break-inside: avoid; }
@@ -102,101 +118,74 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   }
 </style>
 
-<script define:vars={{ KONTONUMMER }}>
-// Les detaljer fra URL-params (satt av BookingForm.astro)
-const p = new URLSearchParams(window.location.search);
-const fra   = p.get('fra')   ?? '';
-const til   = p.get('til')   ?? '';
-const dager = p.get('dager') ?? '';
-const sum   = p.get('sum')   ?? '';
-const ref   = p.get('ref')   ?? '';
-const navn  = p.get('navn')  ?? '';
+<script>
+import { KONTONUMMER } from '../config.ts';
+import { oversett, locale, paSprakendring } from '../i18n/klient.ts';
+import { lesDato, nesteDag } from '../utils/ledighet.ts';
 
-function vis(id, tekst) {
-  const row = document.getElementById(`takk-row-${id}`);
-  const val = document.getElementById(`takk-${id}`);
-  if (row && val && tekst) {
-    val.textContent = tekst;
-    row.style.display = '';
-  }
+interface Kvittering { fra: string; til: string; dager: number; sum: number; ref: string; navn: string }
+
+// Lagt i sessionStorage av BookingForm.astro. Slettes ikke etter visning, for da
+// ville betalingsinfoen forsvunnet når sida lastes på nytt. Fanen rydder selv.
+function lesKvittering(): Kvittering | null {
+  try { return JSON.parse(sessionStorage.getItem('booking-kvittering') ?? 'null'); } catch { return null; }
 }
+const k = lesKvittering();
 
-// define:vars-skript kan ikke importere — hjelperne ligger på window.ffhI18n
-// (satt av Layout.astro). Mangler de ennå, brukes norsk, og «sprakendret»
-// tegner på nytt straks etter.
-const oversett = (no, en, v) => window.ffhI18n ? window.ffhI18n.oversett(no, en, v) : no;
-const locale   = () => window.ffhI18n ? window.ffhI18n.locale() : 'nb-NO';
+function vis(id: string, tekst: string) {
+  document.getElementById(`takk-${id}`)!.textContent = tekst;
+  document.getElementById(`takk-row-${id}`)!.style.display = '';
+}
 
 function fyll() {
-  const loc = locale();
-  if (fra && til) {
-    const fmtFra = new Date(fra).toLocaleDateString(loc, { day:'numeric', month:'long', year:'numeric' });
-    const fmtTil = new Date(til).toLocaleDateString(loc, { day:'numeric', month:'long', year:'numeric' });
-    vis('datoer', `${fmtFra} – ${fmtTil}`);
-  }
-  if (dager) vis('dager', oversett('{antall} døgn', '{antall} {natt}',
-    { antall: dager, natt: dager === '1' ? 'night' : 'nights' }));
-  if (ref)   vis('ref',   ref);
-  if (sum)   vis('sum',   oversett('{sum} kr', 'NOK {sumEn}',
-    { sum: parseInt(sum).toLocaleString(loc), sumEn: parseInt(sum).toLocaleString('en-US') }));
+  if (!k) return;
+  const fmt = (iso: string) =>
+    lesDato(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
+  const periode = `${fmt(k.fra)} – ${fmt(k.til)}`;
+  vis('datoer', periode);
+  vis('dager', String(k.dager)); // raden heter «Antall døgn»
+  vis('ref', k.ref);
+  vis('sum', oversett('{sum} kr', 'NOK {sumEn}',
+    { sum: k.sum.toLocaleString(locale()), sumEn: k.sum.toLocaleString('en-US') }));
+  // Én hel setning, så oversetteren styrer ordstillingen. Navnet er skrevet av
+  // brukeren og skal derfor alltid inn med textContent.
+  document.getElementById('takk-lead-tekst')!.textContent = oversett(
+    'Vi har mottatt forespørselen din om hytta i Umbukta for {periode}, {navn}. Avdelingen ser over og tar kontakt på e-post.',
+    'We have received your request for the Umbukta cabin for {periode}, {navn}. The office will review it and contact you by email.',
+    { periode, navn: k.navn });
+}
 
-  if (fra && til && navn) {
-    const fmtFra = new Date(fra).toLocaleDateString(loc, { day:'numeric', month:'long' });
-    const fmtTil = new Date(til).toLocaleDateString(loc, { day:'numeric', month:'long', year:'numeric' });
-    const lead = document.getElementById('takk-lead-tekst');
-    if (lead) {
-      // Bygg med DOM-noder — navn fra URL settes som tekstnode og kan derfor
-      // aldri tolkes som HTML/skript (hindrer DOM-basert XSS).
-      const strong = (t) => { const s = document.createElement('strong'); s.textContent = t; return s; };
-      lead.replaceChildren(
-        document.createTextNode(oversett('Vi har mottatt forespørselen din om ', 'We have received your request for the ')),
-        strong(oversett('Hytte i Umbukta', 'Umbukta cabin')),
-        document.createTextNode(oversett(' for ', ' for ')),
-        strong(`${fmtFra}–${fmtTil}`),
-        document.createTextNode(`, ${navn}`),
-        document.createTextNode(oversett('. Avdelingen ser over og tar kontakt på e-post.', '. The office will review it and contact you by email.')),
-      );
-    }
-  }
+if (!k) {
+  document.getElementById('takk-tom')!.style.display = '';
+  document.getElementById('takk-kvittering')!.style.display = 'none';
+  document.getElementById('takk-registrert')!.style.display = 'none';
 }
 fyll();
-document.addEventListener('sprakendret', fyll);
+paSprakendring(fyll);
 
 // Skriv ut / lagre som PDF
 document.getElementById('takk-print')?.addEventListener('click', () => window.print());
 
-// Legg i kalender (.ics) — kun når leieperioden er kjent.
-// URL-params kan manipuleres i en delt lenke, så datoer valideres strengt og
-// tekstfelt renses (CR/LF fjernes, ICS-spesialtegn escapes) før de legges i fila.
-const isIsoDato = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
-const icsTekst = (s) => String(s).replace(/[\r\n]+/g, ' ').replace(/([\\;,])/g, '\\$1');
+// Legg i kalender (.ics)
 const icsBtn = document.getElementById('takk-ics');
-if (icsBtn && isIsoDato(fra) && isIsoDato(til)) {
+if (k && icsBtn) {
   icsBtn.style.display = '';
   icsBtn.addEventListener('click', () => {
-    const dt = (s) => s.replace(/-/g, '');
-    // DTEND er EKSKLUSIV for heldags-hendelser (VALUE=DATE) — den peker på dagen
-    // ETTER siste dag. Legg til én dag på sluttdatoen så perioden vises til og med
-    // utsjekksdatoen (f.eks. 20.–26. juli, ikke 20.–25.).
-    const dtEksklusiv = (s) => {
-      const d = new Date(s + 'T00:00:00Z');
-      d.setUTCDate(d.getUTCDate() + 1);
-      return dt(d.toISOString().slice(0, 10));
-    };
+    const dt = (iso: string) => iso.replace(/-/g, '');
     const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-    const uid = (ref || 'umbukta-' + dt(fra)).replace(/[^A-Za-z0-9-]/g, '') + '@ffh143.no';
-    const desc = icsTekst(`Betalingsreferanse: ${ref || '-'}. Kontonr: ${KONTONUMMER}.` + (sum ? ` Belop: ${sum} kr.` : ''));
     const ics = [
       'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FFH avd 143//Hytte Umbukta//NO', 'CALSCALE:GREGORIAN',
-      'BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${stamp}`,
-      `DTSTART;VALUE=DATE:${dt(fra)}`, `DTEND;VALUE=DATE:${dtEksklusiv(til)}`,
+      'BEGIN:VEVENT', `UID:${k.ref.replace(/[^A-Za-z0-9-]/g, '')}@ffh143.no`, `DTSTAMP:${stamp}`,
+      // DTEND er EKSKLUSIV for heldagshendelser. Dagen etter utsjekk gjør at
+      // perioden vises til og med utsjekksdatoen (20.–26. juli, ikke 20.–25.).
+      `DTSTART;VALUE=DATE:${dt(k.fra)}`, `DTEND;VALUE=DATE:${dt(nesteDag(k.til))}`,
       'SUMMARY:Hytte i Umbukta — Fellesforbundet Helgeland',
-      `DESCRIPTION:${desc}`, 'LOCATION:Umbukta', 'END:VEVENT', 'END:VCALENDAR',
+      `DESCRIPTION:Betalingsreferanse: ${k.ref}. Kontonr: ${KONTONUMMER}. Beløp: ${k.sum} kr.`,
+      'LOCATION:Umbukta', 'END:VEVENT', 'END:VCALENDAR',
     ].join('\r\n');
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `umbukta-${dt(fra)}.ics`;
+    a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    a.download = `umbukta-${dt(k.fra)}.ics`;
     document.body.appendChild(a); a.click(); a.remove();
     URL.revokeObjectURL(a.href);
   });

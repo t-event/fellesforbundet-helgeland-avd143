@@ -1,7 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { KONTAKT } from '../config.ts';
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Layout
   title="Tilgjengelighetserklæring — Fellesforbundet avd. 143"
@@ -18,15 +17,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
       <section>
         <h2 style="font-size:20px; font-weight:800; color:var(--tekst); margin-bottom:8px;" data-en="Our goal">Vårt mål</h2>
-        <p data-en="The website is built to follow the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA, which is the requirement for universal design of websites under the Norwegian Equality and Anti-Discrimination Act.">
-          Nettsiden er bygget for å følge retningslinjene for tilgjengelig webinnhold (WCAG) 2.1 på nivå AA,
-          som er kravet til universell utforming av nettsider etter likestillings- og diskrimineringsloven.
+        <p data-en="We aim to follow the Web Content Accessibility Guidelines (WCAG) 2.1 at level AA. The legal requirement for private organisations in Norway is 35 of the criteria in WCAG 2.0.">
+          Målet vårt er å følge retningslinjene for tilgjengelig webinnhold (WCAG) 2.1 på nivå AA. Lovkravet
+          til private virksomheter og organisasjoner i Norge er 35 av kravene i WCAG 2.0.
         </p>
       </section>
 
       <section>
         <h2 style="font-size:20px; font-weight:800; color:var(--tekst); margin-bottom:8px;" data-en="What we have done">Hva vi har gjort</h2>
-        <ul style="margin:0; padding-left:1.2em; display:flex; flex-direction:column; gap:6px;">
+        <ul class="punktliste" style="display:flex; flex-direction:column; gap:6px;">
           <li data-en="Semantic HTML, clear heading structure and a «skip to content» link.">Semantisk HTML, tydelig overskriftsstruktur og en «hopp til innhold»-lenke.</li>
           <li data-en="Full keyboard navigation with visible focus.">Full tastaturnavigasjon med synlig fokusmarkering.</li>
           <li data-en="Text and colour contrast aimed at meeting AA.">Tekst- og fargekontrast som tilstreber AA-nivå.</li>
@@ -37,12 +36,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
       <section>
         <h2 style="font-size:20px; font-weight:800; color:var(--tekst); margin-bottom:8px;" data-en="Known limitations">Kjente begrensninger</h2>
-        <p data-en="The news page can embed content from Facebook (Meta). This is third-party content we do not control, and its accessibility may vary. The same information is always available through the office on request. We work continuously to improve, and the statement is updated as the site changes.">
-          Aktuelt-sida kan bygge inn innhold fra Facebook (Meta). Dette er tredjepartsinnhold vi ikke
-          kontrollerer, og tilgjengeligheten der kan variere. Den samme informasjonen er alltid tilgjengelig
-          via avdelingen ved henvendelse. Vi jobber løpende med forbedringer, og erklæringen oppdateres når
-          siden endres.
+        <p data-en="Some content comes from others, and we do not control how accessible it is:">
+          Noe av innholdet kommer fra andre, og vi styrer ikke hvor tilgjengelig det er:
         </p>
+        <ul class="punktliste" style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+          <li data-en="hCaptcha, the spam protection in the forms. If you cannot get past it, call or email us instead.">hCaptcha, spamvernet i skjemaene. Kommer du ikke forbi det, kan du ringe eller sende e-post i stedet.</li>
+          <li data-en="Google Maps on the contact and cabin pages. The address or coordinates are also given as text.">Google-kartene på kontakt- og hyttesidene. Adressen eller koordinatene står også som tekst.</li>
+          <li data-en="Facebook posts on the news page. Contact us if you need the content in another form.">Facebook-innleggene på aktuelt-sida. Ta kontakt hvis du trenger innholdet på en annen måte.</li>
+        </ul>
+        <p style="margin-top:12px;" data-en="Last reviewed: December 2026">Sist gjennomgått: desember 2026</p>
       </section>
 
       <section>

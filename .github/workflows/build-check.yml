@@ -1,11 +1,13 @@
 name: Bygg-sjekk (uten deploy)
 
 # Bygger siden på brancher og pull requests for å validere at den kompilerer,
-# UTEN å deploye. Selve deploy skjer kun fra main (deploy.yml).
+# UTEN å deploye. Kjører også tester, oversettelseskontroll og typesjekk.
+# Selve deploy skjer kun fra main (deploy.yml).
 
 on:
   push:
-    branches-ignore: [main]
+    # Dependabot-branchene dekkes av pull_request — ellers bygges de to ganger.
+    branches-ignore: [main, 'dependabot/**']
   pull_request:
   workflow_dispatch:
 
@@ -19,12 +21,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Sjekk ut kode
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # npm-pakkene trenger ikke repo-innloggingen
 
       - name: Sett opp Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version-file: .node-version
           cache: 'npm'
 
       - name: Installer avhengigheter
@@ -33,6 +37,19 @@ jobs:
       - name: Bygg statisk side
         run: npm run build
         env:
-          SITE: https://t-event.github.io
-          BASE: /fellesforbundet-helgeland-avd143
+          # Samme som i deploy.yml, ellers stemmer ikke lenkene i ordbøkene
+          SITE: https://ffh143.no
+          BASE: /
           PUBLIC_WEB3FORMS_KEY: ${{ secrets.WEB3FORMS_KEY }}
+
+      - name: Tester
+        run: npm test
+
+      - name: Kontroller oversettelsene
+        run: npm run tekster -- --sjekk
+
+      # Til slutt, så resten er kontrollert også når typene ikke stemmer. Kjøres
+      # bare her, ikke i deploy.yml: en typefeil skal ikke holde igjen nye
+      # opptatte datoer.
+      - name: Typesjekk
+        run: npm run typesjekk

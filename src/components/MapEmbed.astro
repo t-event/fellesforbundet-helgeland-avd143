@@ -1,12 +1,14 @@
 ---
 import Icon from './Icon.astro';
 // Samtykke-styrt kart-embed. Google Maps setter informasjonskapsler, så iframen
-// lastes IKKE før brukeren har godtatt alle cookies (samme mønster som Facebook-
+// lastes IKKE før brukeren har godtatt kart (samme mønster som Facebook-
 // innbyggingen). Uten samtykke vises en plassholder med «godta og vis»-knapp.
-interface Props { src: string; title: string; }
-const { src, title } = Astro.props;
+interface Props { src: string; title: string; titleEn?: string; }
+const { src, title, titleEn } = Astro.props;
+// Samme kart som vanlig lenke, til dem som har en utvidelse som stopper iframen.
+const kartUrl = src.replace(/&output=embed\b/, '');
 ---
-<div class="map-embed" data-src={src} data-title={title}>
+<div class="map-embed" data-src={src} role="group" aria-label={title} data-en-aria={titleEn ?? title}>
   <div class="map-consent">
     <span class="kart-pin" aria-hidden="true"><Icon name="map-pin" size={28} /></span>
     <p style="font-weight:700; margin:10px 0 2px;" data-en="Map requires cookies">Kartet krever informasjonskapsler</p>
@@ -16,38 +18,55 @@ const { src, title } = Astro.props;
     </p>
     <button class="btn btn-secondary" type="button" data-map-load data-en="Accept & show map">Godta og vis kart</button>
   </div>
+  {/* Ligger bak kartet, og synes bare når det er blokkert. */}
+  <p class="kart-reserve" hidden>
+    <span data-en="Is the map not showing?">Vises ikke kartet?</span>
+    <a href={kartUrl} target="_blank" rel="noopener noreferrer" class="btn-link" data-en="Open in Google Maps ↗">Åpne i Google Maps ↗</a>
+  </p>
 </div>
 
+<style>
+  .map-consent[hidden], .kart-reserve[hidden] { display: none; }
+  .kart-reserve { position: absolute; inset: 0; display: flex; flex-wrap: wrap; gap: 0 6px; align-content: center; justify-content: center; padding: 24px; font-size: 14px; }
+  .map-embed :global(iframe) { position: relative; }
+</style>
+
 <script>
-  function lastKart(el: HTMLElement) {
-    if (el.dataset.loaded) return;
-    el.dataset.loaded = '1';
-    const ifr = document.createElement('iframe');
-    ifr.src = el.dataset.src || '';
-    ifr.title = el.dataset.title || 'Kart';
-    ifr.loading = 'lazy';
-    ifr.referrerPolicy = 'no-referrer';
-    ifr.setAttribute('allowfullscreen', '');
-    ifr.style.cssText = 'width:100%;height:100%;border:0;display:block;';
-    el.innerHTML = '';
-    el.appendChild(ifr);
-  }
-  function harSamtykke() {
-    try { return localStorage.getItem('samtykke') === 'alle'; } catch { return false; }
-  }
+  import { aktivtSprak, paSprakendring } from '../i18n/klient.ts';
+  import { folgSamtykke, lagreSamtykke } from '../utils/samtykke.ts';
 
-  const kart = Array.from(document.querySelectorAll<HTMLElement>('.map-embed[data-src]'));
-  if (harSamtykke()) kart.forEach(lastKart);
+  document.querySelectorAll<HTMLElement>('.map-embed').forEach(el => {
+    const plassholder = el.querySelector<HTMLElement>('.map-consent')!;
+    const reserve = el.querySelector<HTMLElement>('.kart-reserve')!;
+    let ifr: HTMLIFrameElement | null = null;
 
-  // Last når samtykke gis (via banner eller knappen under).
-  document.addEventListener('samtykke-endret', (e) => {
-    if ((e as CustomEvent).detail === 'alle') kart.forEach(lastKart);
+    function visKart() {
+      if (ifr) return;
+      ifr = document.createElement('iframe');
+      // Kartets egne knapper følger valgt språk. Google bruker de samme kodene.
+      ifr.src = (el.dataset.src || '').replace(/\bhl=\w+/, `hl=${aktivtSprak().replace('nb', 'no')}`);
+      ifr.title = el.getAttribute('aria-label') || 'Kart';
+      ifr.loading = 'lazy';
+      ifr.referrerPolicy = 'no-referrer';
+      ifr.setAttribute('allowfullscreen', '');
+      plassholder.hidden = true;
+      reserve.hidden = false;
+      el.appendChild(ifr);
+    }
+    function skjulKart() {
+      ifr?.remove();
+      ifr = null;
+      plassholder.hidden = false;
+      reserve.hidden = true;
+    }
+
+    folgSamtykke('kart', visKart, skjulKart);
+    // Bare tittelen oppdateres. Et nytt src ville nullstilt kartet midt i bruk.
+    paSprakendring(() => { if (ifr) ifr.title = el.getAttribute('aria-label') || 'Kart'; });
+    // Knappen gir bare samtykke til kart, ikke til Facebook.
+    el.querySelector('[data-map-load]')?.addEventListener('click', () => {
+      lagreSamtykke({ kart: true });
+      ifr?.focus(); // knappen er borte nå
+    });
   });
-
-  // «Godta og vis kart»-knappen: godta alle + last (som Facebook-knappen).
-  document.querySelectorAll('[data-map-load]').forEach(btn =>
-    btn.addEventListener('click', () => {
-      try { localStorage.setItem('samtykke', 'alle'); } catch (e) {}
-      document.dispatchEvent(new CustomEvent('samtykke-endret', { detail: 'alle' }));
-    }));
 </script>

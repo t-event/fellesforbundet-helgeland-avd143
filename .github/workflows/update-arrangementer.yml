@@ -2,8 +2,9 @@ name: Oppdater arrangementer
 
 on:
   schedule:
-    # Én gang i døgnet (06:00 UTC) — arrangementer endrer seg sjelden
-    - cron: '0 6 * * *'
+    # Én gang i døgnet — arrangementer endrer seg sjelden. Utenom hel time, for
+    # da dropper GitHub flest planlagte kjøringer.
+    - cron: '23 6 * * *'
   workflow_dispatch:  # Kan også kjøres manuelt fra GitHub UI
 
 permissions:
@@ -16,14 +17,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Sjekk ut kode
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
 
       - name: Sett opp Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'  # Node 20 er EOL (30. april 2026)
+          node-version-file: .node-version
 
       - name: Hent kurs og konferanser (Nordland)
         run: node scripts/update-arrangementer.mjs

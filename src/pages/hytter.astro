@@ -2,14 +2,14 @@
 import Layout from '../layouts/Layout.astro';
 import Bilde from '../components/Bilde.astro';
 import CircleMotif from '../components/CircleMotif.astro';
-import { ELSVATN_INATUR_URL } from '../config.ts';
+import { ELSVATN_INATUR_URL, PRISER } from '../config.ts';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <Layout
   title="Leie hytte på Helgeland — Umbukta og Øvre Elsvatn"
   titleEn="Cabin rental — Fellesforbundet Helgeland | Umbukta and Øvre Elsvatn"
-  description="Fellesforbundet Helgeland leier ut to hytter til LO-medlemmer: Umbukta ved Rana, bookes her, og Øvre Elsvatn, som bookes via inatur.no."
+  description="Lei hytte på Helgeland: Umbukta ved Mo i Rana for LO-medlemmer, og Øvre Elsvatn i Hattfjelldal, som er åpen for alle og bookes via inatur.no."
   ogImage="/images/og/og-hytter.jpg"
   ogImageAlt="Hytta i Umbukta — mørkbeiset tømmerhytte med terrasse i fjellet"
 >
@@ -22,11 +22,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <div>
           <span class="hero-pill" data-i18n="home_pill">Fjellhytter på Helgeland</span>
           <h1 class="h1" data-i18n="home_h1">Leie hytte hos Fellesforbundet Helgeland</h1>
-          <p class="lead" style="max-width:46ch; margin-top:20px;" data-i18n="home_lead">
-            Medlemmer i Fellesforbundet og LO kan leie våre to hytter til hyggelig pris. Naturskjønt, enkelt og trygt.
+          <p class="lead" style="max-width:46ch; margin-top:20px;"
+             data-en="We have two cabins: Umbukta for LO members, and Øvre Elsvatn for everyone. Scenic, simple and safe.">
+            Vi har to hytter: Umbukta for LO-medlemmer, og Øvre Elsvatn for alle. Naturskjønt, enkelt og trygt.
           </p>
           <div class="hero-actions">
-            <a href={`${base}/umbukta`} class="btn btn-primary" data-i18n="home_cta_umbukta">
+            <a href={`${base}/umbukta/`} class="btn btn-primary" data-i18n="home_cta_umbukta">
               Hytte i Umbukta →
             </a>
             <a
@@ -60,9 +61,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <h2 class="h2" style="max-width:34ch; margin:0 auto 16px; text-wrap:balance;"
         data-en="A place to breathe — for our members">Et sted å trekke pust — for medlemmene våre</h2>
     <p class="lead" style="max-width:62ch; margin:0 auto;"
-       data-en="Fellesforbundet Helgeland, avd. 143, owns two cabins rented out to LO members and other LO unions. Choose a cabin below, check availability and send a non-binding request. The office confirms the booking.">
-      Fellesforbundet Helgeland avd. 143 eier to hytter som leies ut til LO-medlemmer og andre LO-forbund.
-      Velg hytte under, sjekk ledige datoer og send en uforpliktende forespørsel. Avdelingen bekrefter bookingen.
+       data-en="Umbukta is for members of Fellesforbundet and other LO unions. Check availability and send a non-binding request here on the website, and the branch confirms the booking. Øvre Elsvatn is open to everyone and is booked via inatur.no.">
+      Umbukta er for medlemmer i Fellesforbundet og andre LO-forbund. Sjekk ledige datoer og send en uforpliktende
+      forespørsel her på nettsida, så bekrefter avdelingen bookingen. Øvre Elsvatn er åpen for alle og bookes via inatur.no.
     </p>
   </div>
 
@@ -72,79 +73,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <h2 class="h2" style="margin-bottom:8px;" data-i18n="home_section_title">
         Ønsker du å leie en av våre hytter?
       </h2>
-      <p class="muted" style="font-size:17px; margin-bottom:24px;" data-i18n="home_section_lead">
+      <p class="muted" style="font-size:17px; margin-bottom:40px;" data-i18n="home_section_lead">
         Vi har to hytter. Velg den du vil leie.
       </p>
 
-      <div class="alert alert-warn" style="margin-bottom:40px;">
-        <span class="ic">!</span>
-        <div>
-          <strong data-en="LO members only">Kun for LO-medlemmer</strong>
-          <p style="font-size:14.5px; margin-top:4px; line-height:1.6;"
-             data-en={`The Umbukta cabin is reserved for members of Fellesforbundet Helgeland, Fellesforbundet (other branches) and other LO unions. The Øvre Elsvatn cabin is open to everyone and is booked via <a href='${ELSVATN_INATUR_URL}' target='_blank' rel='noopener noreferrer' class='btn-link'>inatur.no ↗</a>.`}>
-            Hytta i Umbukta er forbeholdt medlemmer av Fellesforbundet Helgeland, Fellesforbundet (andre avdelinger) og andre LO-forbund.
-            Hytta i Øvre Elsvatn er åpen for alle og bookes via <a href={ELSVATN_INATUR_URL} target="_blank" rel="noopener noreferrer" class="btn-link">inatur.no ↗</a>.
-          </p>
-        </div>
-      </div>
-
       <div class="grid cols-auto">
-
-        <!-- Øvre Elsvatn -->
-        <article class="card" style="overflow:hidden; display:flex; flex-direction:column;">
-          <div style="height:220px; position:relative; overflow:hidden;">
-            <Bilde
-              sti="elsvatn/elsvatn-hytte.jpg"
-              alt="Hytte i Øvre Elsvatn ved Hattfjelldal — fjellhytte ved vatn"
-            altEn="Øvre Elsvatn cabin near Hattfjelldal — mountain cabin by the lake"
-              bredde={1000}
-              hoyde={750}
-              sizes="(max-width: 600px) calc(100vw - 32px), (max-width: 700px) calc(100vw - 64px), 560px"
-              style="width:100%; height:100%; object-fit:cover;"
-            />
-            <span class="badge badge-gul" style="position:absolute; top:14px; left:14px;" data-en="↗ External link — inatur.no">↗ Ekstern lenke — inatur.no</span>
-          </div>
-          <div class="card-pad" style="display:flex; flex-direction:column; flex:1;">
-            <h3 class="h3" style="font-size:23px;" data-i18n="elsvatn_title">Hytte i Øvre Elsvatn</h3>
-            <div style="font-size:14px; font-weight:600; color:var(--rod); margin:4px 0 14px;" data-i18n="elsvatn_subtitle">
-              Hattfjelldal
-            </div>
-            <p class="muted" style="font-size:15px; margin-bottom:16px;" data-i18n="elsvatn_desc">
-              Enkel fjellhytte ved Øvre Elsvatn. Åpen for alle — bookes via inatur.no.
-            </p>
-            <ul style="display:flex; flex-direction:column; gap:9px; margin-bottom:22px; flex:1;">
-              <li style="display:flex; gap:9px; align-items:center; font-size:14.5px;">
-                <span style="width:7px; height:7px; border-radius:50%; background:var(--rod); flex:none;"></span>
-                <span data-en="6 beds, 2 bedrooms">6 sengeplasser, 2 soverom</span>
-              </li>
-              <li style="display:flex; gap:9px; align-items:center; font-size:14.5px;">
-                <span style="width:7px; height:7px; border-radius:50%; background:var(--rod); flex:none;"></span>
-                <span data-en="Wood heating and gas stove, solar panel with battery">Vedfyring og gasskomfyr, solcelle med batteri</span>
-              </li>
-              <li style="display:flex; gap:9px; align-items:center; font-size:14.5px;">
-                <span style="width:7px; height:7px; border-radius:50%; background:var(--rod); flex:none;"></span>
-                <span data-en="Outhouse · no running water/electricity">Utedo · ikke innlagt vann/strøm</span>
-              </li>
-              <li style="display:flex; gap:9px; align-items:center; font-size:14.5px;">
-                <span style="width:7px; height:7px; border-radius:50%; background:var(--rod); flex:none;"></span>
-                <span data-en="13-foot motorboat included">13 fots motorbåt følger med</span>
-              </li>
-              <li style="display:flex; gap:9px; align-items:center; font-size:14.5px;">
-                <span style="width:7px; height:7px; border-radius:50%; background:var(--rod); flex:none;"></span>
-                <span data-en="Approx. 30 min walk from the road — parking by the road">Ca. 30 min gange fra vei — parkering ved vei</span>
-              </li>
-            </ul>
-            <a
-              class="btn btn-secondary"
-              href={ELSVATN_INATUR_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-i18n="elsvatn_cta"
-            >
-              Book på inatur ↗
-            </a>
-          </div>
-        </article>
 
         <!-- Umbukta -->
         <article class="card" style="overflow:hidden; display:flex; flex-direction:column;">
@@ -158,7 +91,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
               sizes="(max-width: 600px) calc(100vw - 32px), (max-width: 700px) calc(100vw - 64px), 560px"
               style="width:100%; height:100%; object-fit:cover;"
             />
-            <span class="badge badge-green" style="position:absolute; top:14px; left:14px;" data-en="Book on this site">Book her på siden</span>
+            <div class="merker">
+              <span class="badge badge-green" data-en="LO members only">Kun for LO-medlemmer</span>
+              <span class="badge badge-green" data-en="Book on this site">Book her på siden</span>
+            </div>
           </div>
           <div class="card-pad" style="display:flex; flex-direction:column; flex:1;">
             <h3 class="h3" style="font-size:23px;" data-i18n="umbukta_title">Hytte i Umbukta</h3>
@@ -191,11 +127,79 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
               </li>
               <li style="display:flex; gap:9px; align-items:center; font-size:14.5px;">
                 <span style="width:7px; height:7px; border-radius:50%; background:var(--rod); flex:none;"></span>
-                <span data-en="LO members only · from NOK 700/night">Kun for LO-medlemmer · fra 700 kr/døgn</span>
+                {/* Tallet står utenfor den oversatte teksten, så en prisendring ikke krever nye oversettelser. */}
+                <span><span data-en="From NOK">Fra</span> {PRISER.FFH} <span data-en="per night">kr/døgn</span></span>
               </li>
             </ul>
-            <a href={`${base}/umbukta`} class="btn btn-primary" data-i18n="umbukta_cta">
+            <a href={`${base}/umbukta/`} class="btn btn-primary" data-i18n="umbukta_cta">
               Se hytta og book →
+            </a>
+          </div>
+        </article>
+
+        <!-- Øvre Elsvatn -->
+        <article class="card" style="overflow:hidden; display:flex; flex-direction:column;">
+          <div style="height:220px; position:relative; overflow:hidden;">
+            <Bilde
+              sti="elsvatn/elsvatn-hytte.jpg"
+              alt="Hytte i Øvre Elsvatn ved Hattfjelldal — fjellhytte ved vatn"
+            altEn="Øvre Elsvatn cabin near Hattfjelldal — mountain cabin by the lake"
+              bredde={1000}
+              hoyde={750}
+              sizes="(max-width: 600px) calc(100vw - 32px), (max-width: 700px) calc(100vw - 64px), 560px"
+              style="width:100%; height:100%; object-fit:cover;"
+            />
+            <div class="merker">
+              <span class="badge badge-gul" data-en="Open to everyone">Åpen for alle</span>
+              <span class="badge badge-gul" data-en="↗ External link — inatur.no">↗ Ekstern lenke — inatur.no</span>
+            </div>
+          </div>
+          <div class="card-pad" style="display:flex; flex-direction:column; flex:1;">
+            <h3 class="h3" style="font-size:23px;" data-i18n="elsvatn_title">Hytte i Øvre Elsvatn</h3>
+            <div style="font-size:14px; font-weight:600; color:var(--rod); margin:4px 0 14px;" data-i18n="elsvatn_subtitle">
+              Hattfjelldal
+            </div>
+            <p class="muted" style="font-size:15px; margin-bottom:16px;" data-i18n="elsvatn_desc">
+              Enkel fjellhytte ved Øvre Elsvatn. Åpen for alle — bookes via inatur.no.
+            </p>
+            <ul style="display:flex; flex-direction:column; gap:9px; margin-bottom:22px; flex:1;">
+              <li style="display:flex; gap:9px; align-items:center; font-size:14.5px;">
+                <span style="width:7px; height:7px; border-radius:50%; background:var(--rod); flex:none;"></span>
+                <span data-en="6 beds, 2 bedrooms">6 sengeplasser, 2 soverom</span>
+              </li>
+              <li style="display:flex; gap:9px; align-items:center; font-size:14.5px;">
+                <span style="width:7px; height:7px; border-radius:50%; background:var(--rod); flex:none;"></span>
+                <span data-en="Wood heating and gas stove, solar panel with battery">Vedfyring og gasskomfyr, solcelle med batteri</span>
+              </li>
+              <li style="display:flex; gap:9px; align-items:center; font-size:14.5px;">
+                <span style="width:7px; height:7px; border-radius:50%; background:var(--rod); flex:none;"></span>
+                <span data-en="Outhouse · no running water/electricity">Utedo · ikke innlagt vann/strøm</span>
+              </li>
+              <li style="display:flex; gap:9px; align-items:center; font-size:14.5px;">
+                <span style="width:7px; height:7px; border-radius:50%; background:var(--rod); flex:none;"></span>
+                <span data-en="13-foot motorboat included">13 fots motorbåt følger med</span>
+              </li>
+              <li style="display:flex; gap:9px; align-items:center; font-size:14.5px;">
+                <span style="width:7px; height:7px; border-radius:50%; background:var(--rod); flex:none;"></span>
+                <span data-en="Approx. 30 min walk from the road — parking by the road">Ca. 30 min gange fra vei — parkering ved vei</span>
+              </li>
+              <li style="display:flex; gap:9px; align-items:center; font-size:14.5px;">
+                <span style="width:7px; height:7px; border-radius:50%; background:var(--rod); flex:none;"></span>
+                <span data-en="Keys are collected in Mosjøen or Hattfjelldal by appointment">Nøkkel hentes i Mosjøen eller Hattfjelldal etter avtale</span>
+              </li>
+              <li style="display:flex; gap:9px; align-items:center; font-size:14.5px;">
+                <span style="width:7px; height:7px; border-radius:50%; background:var(--rod); flex:none;"></span>
+                <span data-en="Not rented out in December and January">Leies ikke ut i desember og januar</span>
+              </li>
+            </ul>
+            <a
+              class="btn btn-secondary"
+              href={ELSVATN_INATUR_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-i18n="elsvatn_cta"
+            >
+              Book på inatur ↗
             </a>
           </div>
         </article>
@@ -204,5 +208,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     </div>
   </div>
 
-
 </Layout>
+
+<style>
+  .merker { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+</style>

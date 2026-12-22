@@ -1,19 +1,20 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import CircleMotif from '../components/CircleMotif.astro';
-import { TURTIPS } from '../config.ts';
+import { TURTIPS, YR_URL } from '../config.ts';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 const vanskelighetFarge = {
   'Lett': 'var(--lysgronn)',
   'Middels': 'var(--gul)',
   'Krevende': 'var(--rosa)',
+  'Ekstra krevende': 'var(--oransje)',
 };
 ---
 
 <Layout
-  title="Turtips fra Umbukta — Fellesforbundet Helgeland Hytteutleie"
-  titleEn="Hiking tips from Umbukta — Fellesforbundet Helgeland Cabin Rental"
+  title="Turer rundt Umbukta — turtips og DNT-hytter"
+  titleEn="Hikes around Umbukta — hiking tips and DNT cabins"
   description="Utforsk fjell og vatn rundt Umbukta. Turtips for alle nivåer — fra korte vandringer til krevende toppturer. Sauvasshytta, Oksskolten, Virvasshytta og mer."
   ogImage="/images/og/og-hytter.jpg"
   ogImageAlt="Hytta i Umbukta — mørkbeiset tømmerhytte med terrasse i fjellet"
@@ -59,6 +60,15 @@ const vanskelighetFarge = {
                 class="h3" beholder størrelsen, så utseendet er uendret. */}
             <h2 class="h3" style="margin-bottom:8px;">{tur.navn}</h2>
             <p class="muted" style="font-size:14.5px; flex:1; line-height:1.6;" data-en={tur.beskrivelse_en}>{tur.beskrivelse}</p>
+            {'varsel' in tur && (
+              <p style="font-size:14px; line-height:1.6; margin-top:12px; padding-left:12px; border-left:4px solid var(--oransje);">
+                <span data-en={tur.varsel_en}>{tur.varsel}</span>
+                {/* Oksskolten lenker til turen, men veimeldingen står bare på siden for hytta. */}
+                {tur.lenke !== tur.varselLenke && (
+                  <>{' '}<a href={tur.varselLenke} target="_blank" rel="noopener noreferrer" class="btn-link">Kjennsvasshytta ↗</a></>
+                )}
+              </p>
+            )}
             <a href={tur.lenke} target="_blank" rel="noopener noreferrer" class="btn-link" style="font-size:14px; margin-top:12px; align-self:flex-start;" data-en="See on UT.no ↗">Se på UT.no ↗</a>
           </div>
         </article>
@@ -70,7 +80,7 @@ const vanskelighetFarge = {
       <div class="alert alert-warn">
         <span class="ic">!</span>
         <div style="font-size:14.5px; line-height:1.7;">
-          <span data-en="<strong>Remember:</strong> Check the weather before you go — use "><strong>Husk:</strong> Sjekk været før du drar — bruk </span><a href="https://www.yr.no/nb/v%C3%A6rvarsel/daglig-tabell/66.1659051,14.5832452/" target="_blank" rel="noopener noreferrer" class="btn-link">Yr.no for Umbukta ↗</a><span data-en=". Tell someone where you are going. Bring proper clothing and enough food and drink. Fishing licences are bought locally.">.
+          <span data-en="<strong>Remember:</strong> Check the weather before you go — use "><strong>Husk:</strong> Sjekk været før du drar — bruk </span><a href={YR_URL} target="_blank" rel="noopener noreferrer" class="btn-link">Yr.no for Umbukta ↗</a><span data-en=". Tell someone where you are going. Bring proper clothing and enough food and drink. Fishing licences are bought locally.">.
           Fortell noen hvor du går. Ta med riktige klær og nok mat og drikke.
           Fiskekort kjøpes lokalt.</span>
         </div>
@@ -82,7 +92,7 @@ const vanskelighetFarge = {
          data-en="Ready for the hike? Book the cabin in Umbukta and use it as your base.">
         Klar for turen? Book hytta i Umbukta og bruk den som base.
       </p>
-      <a href={`${base}/umbukta#ledige-datoer`} class="btn btn-primary" data-en="Book the Umbukta cabin →">Book hytta i Umbukta →</a>
+      <a href={`${base}/umbukta/#ledige-datoer`} class="btn btn-primary" data-en="Book the Umbukta cabin →">Book hytta i Umbukta →</a>
     </div>
 
   </div>

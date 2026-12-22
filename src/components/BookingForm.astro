@@ -1,22 +1,14 @@
 ---
-import { PRISER, KONTONUMMER, LO_FORBUND } from '../config.ts';
-import { getEasterDatesRange } from '../utils/easter.ts';
-// VIKTIG: import.meta.env virker IKKE inne i et define:vars-script (det blir et
-// klassisk inline-script). Les byggetids-env her i frontmatter og send inn via define:vars.
+import { PRISER, LO_FORBUND, KONTAKT } from '../config.ts';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const WEB3FORMS_KEY = import.meta.env.PUBLIC_WEB3FORMS_KEY ?? '';
 
-// Påskedatoene fordeles ved loddtrekning, ikke førstemann-til-mølla. Kalenderen
-// tegner dem gule og blokkerer klikk, men dato-feltene er vanlige <input
-// type="date"> — uten denne lista kunne man skrive inn en påskedato direkte og
-// sende en forespørsel på en periode som ikke er til utleie.
-//
-// Regnes ut ved bygg og sendes inn via define:vars: skriptet kan ikke importere,
-// og å lese dem fra Calendar.astro på window ville gitt et kappløp om hvem som
-// laster først. Påskedatoer er rent kalenderbaserte, så byggetid er trygt.
-// 12 år fram — siden bygges minst hver time, så vinduet forskyver seg selv.
-const iAar = new Date().getFullYear();
-const PASKE_DATOER = [...getEasterDatesRange(iAar, iAar + 12).keys()];
+// Pris og tekst står i hver sin <span>, så en prisendring i config.ts ikke
+// endrer ordboknøkkelen og stille slår av oversettelsene.
+const PRISGRUPPER = [
+  { kode: 'FFH',      navn: 'Medlem Fellesforbundet Helgeland',     en: 'Fellesforbundet Helgeland member' },
+  { kode: 'FF',       navn: 'Medlem Fellesforbundet (annen avd.)',  en: 'Fellesforbundet member (other branch)' },
+  { kode: 'ANNET_LO', navn: 'Medlem annet LO-forbund',              en: 'Member of another LO union' },
+] as const;
 ---
 
 <div class="card card-pad" id="booking">
@@ -27,10 +19,12 @@ const PASKE_DATOER = [...getEasterDatesRange(iAar, iAar + 12).keys()];
     Uforpliktende — avdelingen bekrefter bookingen.
   </p>
 
-  <div id="booking-feil" class="alert alert-error" style="display:none; margin-bottom:16px;">
-    <span class="ic">×</span>
-    <p id="booking-feil-tekst" style="font-size:14.5px;"></p>
-  </div>
+  <noscript>
+    <p style="font-size:14.5px; margin-bottom:16px;">
+      Skjemaet krever JavaScript. Ring oss på <a href={`tel:+47${KONTAKT.telefon}`} class="btn-link">{KONTAKT.telefonFormatert}</a>
+      eller send e-post til <a href={`mailto:${KONTAKT.epost}`} class="btn-link">{KONTAKT.epost}</a>.
+    </p>
+  </noscript>
 
   <form class="form-stack" id="booking-form" novalidate>
     <!-- Honeypot mot spam (skjult) -->
@@ -42,15 +36,41 @@ const PASKE_DATOER = [...getEasterDatesRange(iAar, iAar + 12).keys()];
       <div class="field">
         <label for="booking-fra" data-i18n="form_from">Fra dato</label>
         <input class="input" type="date" id="booking-fra" name="fra_dato" required
-          aria-required="true" min={new Date().toISOString().split('T')[0]} />
-        <div class="field-error" id="err-fra" style="display:none;"></div>
+          aria-required="true" />
+        <div class="field-error" id="err-fra" aria-live="polite" style="display:none;"></div>
       </div>
       <div class="field">
         <label for="booking-til" data-i18n="form_to">Til dato</label>
         <input class="input" type="date" id="booking-til" name="til_dato" required
-          aria-required="true" min={new Date().toISOString().split('T')[0]} />
-        <div class="field-error" id="err-til" style="display:none;"></div>
+          aria-required="true" />
+        <div class="field-error" id="err-til" aria-live="polite" style="display:none;"></div>
       </div>
+    </div>
+
+    <p class="alert alert-warn ledighet-ukjent" id="booking-ledighet-ukjent" style="display:none;"></p>
+
+    <!-- Prisgruppe. Ingen er valgt på forhånd: sto den laveste prisen valgt, fikk
+         de som ikke la merke til feltet, feil sum. -->
+    <fieldset class="field prisvalg">
+      <legend data-i18n="form_prisgruppe">Prisgruppe</legend>
+      {PRISGRUPPER.map(g => (
+        <label>
+          <input type="radio" name="prisgruppe" value={g.kode} required />
+          <span class="prisvalg-navn" data-en={g.en}>{g.navn}</span>
+          <span class="prisvalg-pris">{PRISER[g.kode]}&nbsp;kr<small data-en="/night">/døgn</small></span>
+        </label>
+      ))}
+      <div class="field-error" id="err-prisgruppe" style="display:none;"></div>
+    </fieldset>
+
+    <!-- Betinget: Hvilket LO-forbund -->
+    <div class="field" id="lo-forbund-felt" style="display:none;">
+      <label for="booking-forbund" data-i18n="form_forbund">Hvilket LO-forbund?</label>
+      <select class="input" id="booking-forbund" name="lo_forbund">
+        <option value="" data-en="Choose union…">Velg forbund…</option>
+        {LO_FORBUND.map(f => <option value={f} data-en={f === 'Annet LO-forbund' ? 'Other LO union' : undefined}>{f}</option>)}
+      </select>
+      <div class="field-error" id="err-forbund" style="display:none;"></div>
     </div>
 
     <!-- Antall gjester -->
@@ -59,7 +79,7 @@ const PASKE_DATOER = [...getEasterDatesRange(iAar, iAar + 12).keys()];
       <select class="input" id="booking-gjester" name="antall_gjester" required aria-required="true">
         <option value="" data-en="Choose…">Velg…</option>
         {Array.from({ length: 12 }, (_, i) => i + 1).map(n => (
-          <option value={n} data-en={n === 'Annet LO-forbund' ? 'Other LO union' : undefined}>{n}</option>
+          <option value={n}>{n}</option>
         ))}
       </select>
       <div class="field-error" id="err-gjester" style="display:none;"></div>
@@ -88,26 +108,6 @@ const PASKE_DATOER = [...getEasterDatesRange(iAar, iAar + 12).keys()];
       </div>
     </div>
 
-    <!-- Prisgruppe -->
-    <div class="field">
-      <label for="booking-prisgruppe" data-i18n="form_prisgruppe">Prisgruppe</label>
-      <select class="input" id="booking-prisgruppe" name="prisgruppe" required aria-required="true">
-        <option value="FFH" data-en={`Fellesforbundet Helgeland member — NOK ${PRISER.FFH}/night`}>Medlem Fellesforbundet Helgeland — {PRISER.FFH} kr/døgn</option>
-        <option value="FF" data-en={`Fellesforbundet member (other branch) — NOK ${PRISER.FF}/night`}>Medlem Fellesforbundet (annen avd.) — {PRISER.FF} kr/døgn</option>
-        <option value="ANNET_LO" data-en={`Member of another LO union — NOK ${PRISER.ANNET_LO}/night`}>Medlem annet LO-forbund — {PRISER.ANNET_LO} kr/døgn</option>
-      </select>
-    </div>
-
-    <!-- Betinget: Hvilket LO-forbund -->
-    <div class="field" id="lo-forbund-felt" style="display:none;" aria-hidden="true">
-      <label for="booking-forbund" data-i18n="form_forbund">Hvilket LO-forbund?</label>
-      <select class="input" id="booking-forbund" name="lo_forbund">
-        <option value="" data-en="Choose union…">Velg forbund…</option>
-        {LO_FORBUND.map(f => <option value={f}>{f}</option>)}
-      </select>
-      <div class="field-error" id="err-forbund" style="display:none;"></div>
-    </div>
-
     <!-- Melding (valgfritt) -->
     <div class="field">
       <label for="booking-melding" data-i18n="form_message">Melding til avdelingen (valgfritt)</label>
@@ -130,330 +130,274 @@ const PASKE_DATOER = [...getEasterDatesRange(iAar, iAar + 12).keys()];
     <div class="field">
       <label class="checkbox-row" for="booking-husregler">
         <input type="checkbox" id="booking-husregler" name="husregler" required aria-required="true" />
-        <span data-en={`I have read and accept the <a href="${base}/vilkar" target="_blank" rel="noopener">rental terms and house rules</a>.`}>Jeg har lest og godtar <a href={`${base}/vilkar`} target="_blank" rel="noopener">vilkårene og husreglene</a>.</span>
+        <span data-en={`I have read and accept the <a href="${base}/vilkar/" target="_blank" rel="noopener">rental terms and house rules</a>.`}>Jeg har lest og godtar <a href={`${base}/vilkar/`} target="_blank" rel="noopener">vilkårene og husreglene</a>.</span>
       </label>
       <div class="field-error" id="err-husregler" style="display:none;"></div>
     </div>
 
     <!-- Spamvern (hCaptcha via Web3Forms) — aktiveres i Web3Forms-dashbordet -->
     <div class="field">
-      <div class="h-captcha" data-captcha="true"></div>
+      <div class="h-captcha"></div>
       <div class="field-error" id="err-captcha" style="display:none;"></div>
     </div>
 
-    <!-- Send-knapp -->
-    <button class="btn btn-primary btn-block" type="submit" id="booking-submit">
-      <span id="booking-submit-tekst" data-i18n="form_submit">Send forespørsel</span>
-      <span id="booking-spinner" class="spinner" style="display:none;"></span>
+    <!-- Rett over knappen, ellers havner feilen utenfor skjermen på mobil -->
+    <div id="booking-feil" class="alert alert-error" style="display:none;">
+      <span class="ic" aria-hidden="true">×</span>
+      <p style="font-size:14.5px;"></p>
+    </div>
+
+    {/* Send-knapp. Låst til skriptet er klart (skjema.ts). Uten skript ville navn og datoer havnet i adressen og aldri blitt sendt. */}
+    <button class="btn btn-primary btn-block" type="submit" id="booking-submit" disabled>
+      <span data-i18n="form_submit">Send forespørsel</span>
+      <span class="spinner" style="display:none;"></span>
     </button>
 
     <p class="muted" style="font-size:12.5px; text-align:center;" data-i18n="form_disclaimer">
       Du blir ikke belastet nå. Avdelingen tar kontakt for bekreftelse.
     </p>
-    <p class="muted" style="font-size:12px; text-align:center;" data-i18n="form_privacy">
-      Opplysningene dine sendes til Fellesforbundet Helgeland avd. 143 for å behandle forespørselen din.
+    <p class="muted" style="font-size:12px; text-align:center;">
+      <span data-i18n="form_privacy">Opplysningene dine sendes til Fellesforbundet Helgeland avd. 143 for å behandle forespørselen din.</span>
+      <a href={`${base}/personvern/`} style="text-decoration:underline;" data-en="Read how we handle them">Les hvordan vi behandler dem</a>
     </p>
   </form>
 </div>
 
-<script define:vars={{ PRISER, KONTONUMMER, base, WEB3FORMS_KEY, PASKE_DATOER }}>
-const fraInput      = document.getElementById('booking-fra');
-const tilInput      = document.getElementById('booking-til');
-const navnInput     = document.getElementById('booking-navn');
-const epostInput    = document.getElementById('booking-epost');
-const telefonInput  = document.getElementById('booking-telefon');
-const prisGruppeEl  = document.getElementById('booking-prisgruppe');
-const forbundFelt   = document.getElementById('lo-forbund-felt');
-const forbundEl     = document.getElementById('booking-forbund');
-const prisSummary   = document.getElementById('pris-summary');
-const prisDetalj    = document.getElementById('pris-detalj');
-const prisTotal     = document.getElementById('pris-total');
-const submitBtn     = document.getElementById('booking-submit');
-const submitTekst   = document.getElementById('booking-submit-tekst');
-const submitSpinner = document.getElementById('booking-spinner');
-const feilBoks      = document.getElementById('booking-feil');
-const feilTekst     = document.getElementById('booking-feil-tekst');
-const form          = document.getElementById('booking-form');
-
-const RATE_MAP = { FFH: PRISER.FFH, FF: PRISER.FF, ANNET_LO: PRISER.ANNET_LO };
-// define:vars-skript kan ikke importere — hjelperne ligger på window.ffhI18n
-// (satt av Layout.astro). Mangler de ennå, brukes norsk, og «sprakendret»
-// tegner på nytt straks etter.
-const oversett = (no, en, v) => window.ffhI18n ? window.ffhI18n.oversett(no, en, v) : no;
-const tallformat = (n) => n.toLocaleString(window.ffhI18n ? window.ffhI18n.locale() : 'nb-NO');
-
-// Sett min-dato klientside — attributtet settes ved bygg, og siden bygges kun
-// når ledigheten endres, så build-verdien kan være utdatert og slippe gjennom
-// fortids-datoer. Oppdater til dagens dato i nettleseren.
-const iDagIso = new Date().toISOString().split('T')[0];
-fraInput?.setAttribute('min', iDagIso);
-tilInput?.setAttribute('min', iDagIso);
-
-// Opptatte netter — samme kilde som kalenderen. Hindrer forespørsel på opptatte
-// datoer (de native dato-velgerne kan ikke deaktivere enkeltdatoer, så vi validerer).
-let bookedDates = new Set();
-fetch(`${base}/availability.json`)
-  .then(r => (r.ok ? r.json() : null))
-  .then(d => { if (d && Array.isArray(d.bookedDates)) { bookedDates = new Set(d.bookedDates); validerDatoerLive(); } })
-  .catch(() => { /* tom liste = ingen blokkering */ });
-
-const paskeDatoer = new Set(PASKE_DATOER);
-
-// Returnerer første dato i intervallet [fra, til] som finnes i `sett`, ellers null.
-// Inklusiv begge endepunkter: man skal verken kunne sjekke inn ELLER ut på en
-// dato som er sperret.
-function forsteDatoIPerioden(fra, til, sett) {
-  if (!fra) return null;
-  const slutt = (til && til >= fra) ? til : fra; // mangler/ugyldig til → sjekk bare fra-datoen
-  const [fy, fm, fd] = fra.split('-').map(Number);
-  const [ty, tm, td] = slutt.split('-').map(Number);
-  const d = new Date(fy, fm - 1, fd), end = new Date(ty, tm - 1, td);
-  while (d <= end) {
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    if (sett.has(iso)) return iso;
-    d.setDate(d.getDate() + 1);
+<style>
+  /* «Fortsett til skjemaet» i kalenderen hopper hit */
+  #booking { scroll-margin-top: 16px; }
+  .ledighet-ukjent { font-size: 14px; padding: 12px 16px; }
+  .prisvalg { margin: 0; padding: 0; border: 0; }
+  .prisvalg legend { padding: 0; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .prisvalg label {
+    display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 12px 14px;
+    border: 1.5px solid var(--kantlinje); border-radius: 4px;
+    font-size: 14.5px; font-weight: 600; line-height: 1.35; cursor: pointer;
   }
-  return null;
-}
+  .prisvalg label:last-of-type { margin-bottom: 0; }
+  .prisvalg input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--rod); }
+  .prisvalg input:checked ~ .prisvalg-navn { font-weight: 700; }
+  .prisvalg-navn { flex: 1; min-width: 0; }
+  .prisvalg-pris { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .prisvalg-pris small { font-size: 12.5px; font-weight: 500; color: var(--tekst-dempet); }
+</style>
 
-const opptattDatoIPerioden = (fra, til) => forsteDatoIPerioden(fra, til, bookedDates);
-const paskeDatoIPerioden   = (fra, til) => forsteDatoIPerioden(fra, til, paskeDatoer);
+<script>
+import { PRISER, KONTONUMMER, type Prisgruppe } from '../config.ts';
+import { oversett, locale, paSprakendring } from '../i18n/klient.ts';
+import { iDag, lesDato, treffer, hentLedighet, PASKEDAGER, type Ledighet } from '../utils/ledighet.ts';
+import { kobleSkjema, gyldigEpost } from '../utils/skjema.ts';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const felt = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T;
+
+const form        = felt<HTMLFormElement>('booking-form');
+const fraInput    = felt('booking-fra');
+const tilInput    = felt('booking-til');
+const navnInput   = felt('booking-navn');
+const epostInput  = felt('booking-epost');
+const tlfInput    = felt('booking-telefon');
+const husregler   = felt('booking-husregler');
+const gjesterEl   = felt<HTMLSelectElement>('booking-gjester');
+const forbundEl   = felt<HTMLSelectElement>('booking-forbund');
+const meldingEl   = felt<HTMLTextAreaElement>('booking-melding');
+const prisDetalj  = felt('pris-detalj');
+const prisTotal   = felt('pris-total');
+const prisValg    = [...form.querySelectorAll<HTMLInputElement>('input[name="prisgruppe"]')];
+
+const valgtGruppe = () => prisValg.find(r => r.checked)?.value as Prisgruppe | undefined;
+const kr = (n: number) => oversett('{sum} kr', 'NOK {sumEn}', { sum: n.toLocaleString(locale()), sumEn: n.toLocaleString('en-US') });
+const antallDogn = (fra: string, til: string) =>
+  Math.round((lesDato(til).getTime() - lesDato(fra).getTime()) / 86400000);
+
+// Sett min-dato klientside. Siden bygges ikke hver dag, så en verdi fra bygget
+// kunne sluppet gjennom datoer som er passert.
+fraInput.min = tilInput.min = iDag();
+
+// Nettleserens datovelger kan ikke sperre enkeltdatoer, så opptatte dager og
+// påska må kontrolleres her.
+let ledighet: Ledighet = { opptatt: new Set(), kjent: false };
+hentLedighet().then(svar => {
+  ledighet = svar;
+  felt('booking-ledighet-ukjent').style.display = svar.kjent ? 'none' : '';
+  visUkjentLedighet();
+  oppdaterDatoer();
+});
+
+function visUkjentLedighet() {
+  felt('booking-ledighet-ukjent').textContent = oversett(
+    'Vi får ikke hentet ledige datoer akkurat nå. Send forespørselen likevel, så sjekker avdelingen om datoen er ledig.',
+    'We cannot load the available dates right now. Send your request anyway, and the office will check whether the date is free.');
+}
 
 // Feilmelding for perioden — opptatt eller påske. Påske sjekkes først: den er en
 // hardere sperre (perioden er ikke til utleie i det hele tatt), og meldinga må
 // fortelle hvor man faktisk melder seg på.
-function periodeFeil(fra, til) {
-  if (paskeDatoIPerioden(fra, til))
+function periodeFeil(fra: string, til: string): string {
+  if (treffer(fra, til, PASKEDAGER.keys()))
     return oversett('Påskeuka leies ikke ut — den fordeles ved loddtrekning. Velg andre datoer, eller meld deg på trekningen.',
                     'Easter week is not rented out — it is allocated by draw. Please choose other dates, or enter the draw.');
-  if (opptattDatoIPerioden(fra, til))
+  if (treffer(fra, til, ledighet.opptatt))
     return oversett('En eller flere av de valgte datoene er opptatt — velg en ledig periode.',
                     'One or more of the selected dates are already booked — please pick an available period.');
   return '';
 }
 
-const paskeMelding = () => oversett(
-  'Påskeuka leies ikke ut — den fordeles ved loddtrekning. Velg andre datoer, eller meld deg på trekningen.',
-  'Easter week is not rented out — it is allocated by draw. Please choose other dates, or enter the draw.');
+// Tastes en dato inn, melder nettleseren endring for hvert siffer: «2» i 2027 er
+// et øyeblikk år 0002. Slike halvferdige datoer skal ikke vurderes.
+const fraDato = () => (fraInput.value >= iDag() ? fraInput.value : '');
+const tilDato = () => (tilInput.value > fraDato() ? tilInput.value : '');
 
-// En påskedato skal ikke bli stående i feltet. Kalenderen tegner dagene gule og
-// nekter å velge dem; et <input type="date"> kan ikke deaktivere enkeltdatoer
-// (bare min/max), så vi må avvise verdien i stedet — ellers ser det ut som om
-// datoen er godtatt, med en feilmelding under.
-//
-// `felt` sier hvilket felt brukeren nettopp endret, så vi alltid tømmer det de
-// rørte og aldri det andre. Spenner perioden over påsken uten at endepunktene
-// selv er påskedager, er det til-datoen som må vike.
-function avvisPaske(felt) {
-  if (!fraInput || !tilInput) return false;
-  if (felt === 'fra' && fraInput.value && paskeDatoIPerioden(fraInput.value, fraInput.value)) {
-    fraInput.value = '';
-    setFeil('err-fra', paskeMelding());
-    setFeil('err-til', '');
-    return true;
-  }
-  if (felt === 'til' && tilInput.value && paskeDatoIPerioden(tilInput.value, tilInput.value)) {
-    tilInput.value = '';
-    setFeil('err-til', paskeMelding());
-    return true;
-  }
-  // Endepunktene er greie, men perioden mellom dem inneholder påske.
-  if (fraInput.value && tilInput.value && paskeDatoIPerioden(fraInput.value, tilInput.value)) {
-    tilInput.value = '';
-    setFeil('err-til', paskeMelding());
-    return true;
-  }
-  return false;
+function visDatofeil() {
+  const fra = fraDato();
+  const til = tilDato();
+  // Er fra-datoen i seg selv sperret, hører feilen hjemme der.
+  const iFra = fra ? periodeFeil(fra, fra) : '';
+  feil(fraInput, 'err-fra', iFra);
+  feil(tilInput, 'err-til', iFra || !til ? '' : periodeFeil(fra || til, til));
 }
 
-// Live-validering: vis feil hvis intervallet inneholder en sperret dato.
-function validerDatoerLive() {
-  const melding = periodeFeil(fraInput?.value, tilInput?.value);
-  setFeil('err-til', melding);
-  return !melding;
-}
-
-// Beregn antall døgn mellom to ISO-datoer
-function antallDøgn(fra, til) {
-  const f = new Date(fra), t = new Date(til);
-  return Math.round((t - f) / 86400000);
-}
-
-// Vis alltid prisboksen: sats per døgn før datoer er valgt, totalpris når begge er satt.
-function oppdaterPris() {
-  const fra = fraInput?.value;
-  const til = tilInput?.value;
-  const gruppe = prisGruppeEl?.value ?? 'FFH';
-  const rate = RATE_MAP[gruppe] ?? PRISER.FFH;
-  prisSummary.style.display = 'flex';
-
-  const dager = (fra && til && til > fra) ? antallDøgn(fra, til) : 0;
-  if (dager < 1) {
-    prisDetalj.textContent = oversett(
-      'Velg datoer · {pris} kr/døgn', 'Select dates · NOK {prisEn}/night',
-      { pris: tallformat(rate), prisEn: rate.toLocaleString('en-US') });
-    prisTotal.textContent = '—';
+function visPris() {
+  felt('pris-summary').style.display = 'flex';
+  prisTotal.textContent = '—';
+  const gruppe = valgtGruppe();
+  if (!gruppe) {
+    prisDetalj.textContent = oversett('Velg prisgruppe.', 'Choose a member category.');
     return;
   }
-
-  const sum = dager * rate;
-  prisDetalj.textContent = oversett(
-    '{antall} døgn × {pris} kr', '{antall} {natt} × NOK {prisEn}',
-    { antall: dager, pris: tallformat(rate), prisEn: rate.toLocaleString('en-US'),
-      natt: dager === 1 ? 'night' : 'nights' });
-  prisTotal.textContent = oversett(
-    '{sum} kr', 'NOK {sumEn}',
-    { sum: tallformat(sum), sumEn: sum.toLocaleString('en-US') });
-}
-
-// Vis/skjul LO-forbund-felt
-prisGruppeEl?.addEventListener('change', () => {
-  const visLO = prisGruppeEl.value === 'ANNET_LO';
-  forbundFelt.style.display = visLO ? '' : 'none';
-  forbundFelt.setAttribute('aria-hidden', String(!visLO));
-  forbundEl.toggleAttribute('required', visLO);
-  forbundEl.setAttribute('aria-required', String(visLO));
-  if (!visLO) forbundEl.value = '';
-  oppdaterPris();
-});
-
-fraInput?.addEventListener('change', () => {
-  // Rydd en tidligere avvisning før ny vurdering — ellers blir påskemeldinga
-  // stående under fra-feltet etter at brukeren har valgt en gyldig dato.
-  setFeil('err-fra', '');
-  if (tilInput?.value && tilInput.value <= fraInput.value) {
-    tilInput.value = '';
+  const pris = PRISER[gruppe];
+  const priser = { pris: pris.toLocaleString(locale()), prisEn: pris.toLocaleString('en-US') };
+  const fra = fraDato();
+  const til = tilDato();
+  if (!fra || !til) {
+    prisDetalj.textContent = oversett('Velg datoer · {pris} kr/døgn', 'Select dates · NOK {prisEn}/night', priser);
+    return;
   }
-  tilInput?.setAttribute('min', fraInput.value);
-  // Avvis før prisen regnes ut — ellers vises en pris for en periode vi nekter.
-  if (avvisPaske('fra')) { oppdaterPris(); return; }
-  oppdaterPris();
-  validerDatoerLive();
-});
-tilInput?.addEventListener('change', () => {
-  if (avvisPaske('til')) { oppdaterPris(); return; }
-  oppdaterPris();
-  validerDatoerLive();
-});
-
-// Vis pris med en gang, og oppdater tekst ved språkbytte
-oppdaterPris();
-document.addEventListener('sprakendret', oppdaterPris);
-
-// Feilvisning
-function setFeil(id, tekst) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.textContent = tekst;
-  el.style.display = tekst ? '' : 'none';
-  const input = el.previousElementSibling;
-  if (input) input.classList.toggle('error', !!tekst);
-}
-function clearFeil() {
-  ['err-fra','err-til','err-navn','err-epost','err-telefon','err-forbund','err-gjester','err-husregler','err-captcha'].forEach(id => setFeil(id, ''));
-  feilBoks.style.display = 'none';
+  // «2 × 700 kr/døgn» og ikke «2 døgn × …»: flere språk bøyer «døgn» etter tallet.
+  prisDetalj.textContent = oversett('{antall} × {pris} kr/døgn', '{antall} × NOK {prisEn}/night',
+    { ...priser, antall: antallDogn(fra, til) });
+  // Ingen sum for en periode vi likevel avviser.
+  if (!periodeFeil(fra, til)) prisTotal.textContent = kr(antallDogn(fra, til) * pris);
 }
 
-// Generer betalingsreferanse
-function lagReferanse(navn, fra) {
-  const del1 = 'UMB';
-  const del2 = fra ? fra.replace(/-/g, '') : 'DATO';
-  const initialer = (navn || 'XX').split(' ').map(n => n[0]?.toUpperCase() ?? '').join('').slice(0, 3);
-  return `${del1}-${del2}-${initialer}`;
+function visForbund() {
+  const vis = valgtGruppe() === 'ANNET_LO';
+  felt('lo-forbund-felt').style.display = vis ? '' : 'none';
+  forbundEl.required = vis;
+  if (!vis) forbundEl.value = '';
 }
 
-// Skjemainnsending
-form?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  clearFeil();
+function oppdaterDatoer() {
+  tilInput.min = fraDato() || iDag();
+  visDatofeil();
+  visPris();
+}
+function oppdaterGruppe() {
+  visForbund();
+  visPris();
+}
 
-  let ok = true;
-  const fra     = fraInput?.value ?? '';
-  const til     = tilInput?.value ?? '';
-  const navn    = navnInput?.value?.trim() ?? '';
-  const epost   = epostInput?.value?.trim() ?? '';
-  const telefon = telefonInput?.value?.trim() ?? '';
-  const gruppe  = prisGruppeEl?.value ?? 'FFH';
-  const forbund = forbundEl?.value ?? '';
-  const gjester = (document.getElementById('booking-gjester'))?.value ?? '';
-  const husregler = (document.getElementById('booking-husregler'))?.checked ?? false;
-  const melding = (document.getElementById('booking-melding'))?.value?.trim() ?? '';
+fraInput.addEventListener('change', oppdaterDatoer);
+tilInput.addEventListener('change', oppdaterDatoer);
+prisValg.forEach(r => r.addEventListener('change', oppdaterGruppe));
 
-  if (!fra) { setFeil('err-fra', oversett('Velg fra-dato.', 'Choose a start date.')); ok = false; }
-  else if (fra < iDagIso) { setFeil('err-fra', oversett('Velg en dato i dag eller senere.', 'Choose today or a later date.')); ok = false; }
-  if (!til) { setFeil('err-til', oversett('Velg til-dato.', 'Choose an end date.')); ok = false; }
-  else if (til <= fra) { setFeil('err-til', oversett('Til-dato må være etter fra-dato.', 'End date must be after start date.')); ok = false; }
-  else if (periodeFeil(fra, til)) { setFeil('err-til', periodeFeil(fra, til)); ok = false; }
-  if (!navn) { setFeil('err-navn', oversett('Oppgi navn.', 'Enter your name.')); ok = false; }
-  if (!epost || !epost.includes('@')) { setFeil('err-epost', oversett('Oppgi gyldig e-postadresse.', 'Enter a valid email address.')); ok = false; }
-  if (!telefon) { setFeil('err-telefon', oversett('Oppgi telefonnummer.', 'Enter a phone number.')); ok = false; }
-  if (gruppe === 'ANNET_LO' && !forbund) { setFeil('err-forbund', oversett('Velg LO-forbund.', 'Select an LO union.')); ok = false; }
-  if (!gjester) { setFeil('err-gjester', oversett('Velg antall gjester.', 'Select the number of guests.')); ok = false; }
-  if (!husregler) { setFeil('err-husregler', oversett('Du må godta vilkårene og husreglene.', 'You must accept the terms and house rules.')); ok = false; }
-
-  // hCaptcha: krev at feltet er fylt ut HVIS widgeten er rendret (spamvern aktivt).
-  const capEl = form?.querySelector('textarea[name="h-captcha-response"]');
-  const capToken = capEl ? capEl.value : '';
-  if (capEl && !capToken) { setFeil('err-captcha', oversett('Fullfør captcha-en.', 'Please complete the captcha.')); ok = false; }
-
-  if (!ok) return;
-
-  const dager   = antallDøgn(fra, til);
-  const rate    = RATE_MAP[gruppe] ?? PRISER.FFH;
-  const sum     = dager * rate;
-  const ref     = lagReferanse(navn, fra);
-  const key     = WEB3FORMS_KEY;
-
-  const prisLabel = { FFH: 'Fellesforbundet Helgeland (700 kr/d)', FF: 'Fellesforbundet annen avd. (1050 kr/d)', ANNET_LO: `${forbund} — annet LO-forbund (1200 kr/d)` };
-
-  // Web3Forms: autosvaret til bestilleren konfigureres i dashbordet og sendes til
-  // adressen i feltet «email». Egne, tydelige felt vises både i kontorets e-post
-  // og i autosvarets «kopi av innsending» (inkl. betalingsreferanse + kontonr).
-  const payload = {
-    access_key: key,
-    subject: `Bookingforespørsel Umbukta — ${fra} til ${til} — ${navn}`,
-    from_name: navn,
-    name: navn,
-    email: epost,
-    Telefon: telefon,
-    Innsjekk: fra,
-    Utsjekk: til,
-    'Antall døgn': String(dager),
-    'Antall gjester': gjester,
-    Prisgruppe: prisLabel[gruppe],
-    Totalpris: `${sum.toLocaleString('nb-NO')} kr`,
-    Melding: melding || '—',
-    Betalingsreferanse: ref,
-    'Husregler godtatt': 'Ja',
-    Kontonummer: KONTONUMMER,
-    'h-captcha-response': capToken,
-  };
-
-  // Vis spinner
-  submitBtn.disabled = true;
-  submitTekst.style.display = 'none';
-  submitSpinner.style.display = '';
-
-  try {
-    const resp = await fetch('https://api.web3forms.com/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await resp.json();
-    if (data.success) {
-      // Redirect til kvittering med detaljer i URL
-      const params = new URLSearchParams({ fra, til, dager: String(dager), gruppe, sum: String(sum), ref, navn });
-      window.location.href = `${base}/takk?${params.toString()}`;
-    } else {
-      throw new Error(data.message ?? 'Innsending feilet');
+// En påskedato skal ikke bli stående i feltet, akkurat som den gule dagen ikke lar
+// seg velge i kalenderen. Feltet tømmes først når brukeren forlater det (blur): ved
+// change kan datoen være halvferdig. Vi tømmer aldri et felt brukeren ikke rørte.
+// Spenner perioden over påska, vises bare feilen, og innsendingen er sperret.
+for (const [input, feilId] of [[fraInput, 'err-fra'], [tilInput, 'err-til']] as const) {
+  input.addEventListener('blur', () => {
+    if (!PASKEDAGER.has(input.value)) {
+      if (fraDato() && tilInput.value && !tilDato()) feil(tilInput, 'err-til', oversett('Til-dato må være etter fra-dato.', 'End date must be after start date.'));
+      return;
     }
-  } catch (err) {
-    submitBtn.disabled = false;
-    submitTekst.style.display = '';
-    submitSpinner.style.display = 'none';
-    feilTekst.textContent = oversett('Det oppstod en feil. Prøv igjen eller kontakt avdelingen direkte.', 'Something went wrong. Please try again or contact the office directly.');
-    feilBoks.style.display = 'flex';
-  }
+    const tekst = periodeFeil(input.value, input.value);
+    input.value = '';
+    input.dispatchEvent(new Event('change', { bubbles: true })); // kalenderen følger med
+    feil(input, feilId, tekst);
+  });
+}
+
+// Betalingsreferanse. De to siste tegnene skiller gjester med samme initialer og
+// dato. 0/O og 1/I er utelatt, for koden skal kunne skrives av for hånd.
+function lagReferanse(navn: string, fra: string): string {
+  const initialer = navn.split(/\s+/).map(n => n[0].toUpperCase()).join('').slice(0, 3);
+  const tegn = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const tilfeldig = Array.from({ length: 2 }, () => tegn[Math.floor(Math.random() * tegn.length)]).join('');
+  return `UMB-${fra.replace(/-/g, '')}-${initialer}-${tilfeldig}`;
+}
+
+let kvittering: Record<string, string | number> = {};
+
+const { feil } = kobleSkjema(form, {
+  feilboks: 'booking-feil',
+  captchaFeil: 'err-captcha',
+
+  valider(feil) {
+    const fra = fraInput.value;
+    const til = tilInput.value;
+    if (!fra) feil(fraInput, 'err-fra', oversett('Velg fra-dato.', 'Choose a start date.'));
+    else if (fra < iDag()) feil(fraInput, 'err-fra', oversett('Velg en dato i dag eller senere.', 'Choose today or a later date.'));
+    if (!til) feil(tilInput, 'err-til', oversett('Velg til-dato.', 'Choose an end date.'));
+    else if (til <= fra) feil(tilInput, 'err-til', oversett('Til-dato må være etter fra-dato.', 'End date must be after start date.'));
+    else if (fra) {
+      const melding = periodeFeil(fra, til);
+      if (melding) feil(tilInput, 'err-til', melding);
+    }
+    if (!valgtGruppe()) feil(prisValg, 'err-prisgruppe', oversett('Velg prisgruppe.', 'Choose a member category.'));
+    if (valgtGruppe() === 'ANNET_LO' && !forbundEl.value) feil(forbundEl, 'err-forbund', oversett('Velg LO-forbund.', 'Select an LO union.'));
+    if (!gjesterEl.value) feil(gjesterEl, 'err-gjester', oversett('Velg antall gjester.', 'Select the number of guests.'));
+    if (!navnInput.value.trim()) feil(navnInput, 'err-navn', oversett('Oppgi navn.', 'Enter your name.'));
+    if (!gyldigEpost(epostInput)) feil(epostInput, 'err-epost', oversett('Oppgi gyldig e-postadresse.', 'Enter a valid email address.'));
+    if (!tlfInput.value.trim()) feil(tlfInput, 'err-telefon', oversett('Oppgi telefonnummer.', 'Enter a phone number.'));
+    if (!husregler.checked) feil(husregler, 'err-husregler', oversett('Du må godta vilkårene og husreglene.', 'You must accept the terms and house rules.'));
+  },
+
+  // Kontorets e-post er alltid på norsk. Web3Forms bruker «email» som Reply-To.
+  innhold() {
+    const fra    = fraInput.value;
+    const til    = tilInput.value;
+    const navn   = navnInput.value.trim();
+    const gruppe = valgtGruppe()!;
+    const dager  = antallDogn(fra, til);
+    const sum    = dager * PRISER[gruppe];
+    const ref    = lagReferanse(navn, fra);
+    const gruppenavn = {
+      FFH: 'Fellesforbundet Helgeland',
+      FF: 'Fellesforbundet annen avd.',
+      ANNET_LO: `${forbundEl.value} — annet LO-forbund`,
+    }[gruppe];
+    kvittering = { fra, til, dager, sum, ref, navn };
+    return {
+      subject: `Bookingforespørsel Umbukta — ${fra} til ${til} — ${navn}`,
+      from_name: navn,
+      name: navn,
+      email: epostInput.value.trim(),
+      Telefon: tlfInput.value.trim(),
+      Innsjekk: fra,
+      Utsjekk: til,
+      'Antall døgn': String(dager),
+      'Antall gjester': gjesterEl.value,
+      Prisgruppe: `${gruppenavn} (${PRISER[gruppe]} kr/d)`,
+      Totalpris: `${sum.toLocaleString('nb-NO')} kr`,
+      Melding: meldingEl.value.trim() || '—',
+      Betalingsreferanse: ref,
+      'Husregler godtatt': 'Ja',
+      Kontonummer: KONTONUMMER,
+      ...(ledighet.kjent ? {} : { 'OBS ledighet': 'Ikke kontrollert på nettsida. Sjekk kalenderen.' }),
+    };
+  },
+
+  // Kvitteringa går via sessionStorage og ikke i adressen. Da havner ikke navn og
+  // datoer hos webverten eller i nettleserloggen.
+  ferdig() {
+    try { sessionStorage.setItem('booking-kvittering', JSON.stringify(kvittering)); } catch { /* /takk viser da nøytral tekst */ }
+    window.location.href = `${base}/takk/`;
+  },
 });
+
+oppdaterGruppe();
+paSprakendring(() => { visUkjentLedighet(); visPris(); });
+// Ved «Tilbake» fyller nettleseren inn gamle verdier uten å melde change.
+window.addEventListener('pageshow', () => { oppdaterDatoer(); oppdaterGruppe(); });
 </script>

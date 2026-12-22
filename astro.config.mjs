@@ -11,9 +11,13 @@ export default defineConfig({
   site: SITE,
   base: BASE,
   output: 'static',
+  // GitHub Pages svarer 301 på adresser uten skråstrek til slutt. Interne lenker
+  // skal derfor ha den. Med 'always' gir en lenke uten 404 i `npm run dev`.
+  trailingSlash: 'always',
   // Bygg CSS inn i HTML-en i stedet for en ekstern hashet fil. Da slipper vi
   // «uformatert side» (FOUC) når GitHub Pages sin CDN ikke har propagert den nye
-  // CSS-fila ennå rett etter en deploy. CSS-en er liten (~12 KB / 4 KB gzip).
+  // CSS-fila ennå rett etter en deploy. CSS-en er på ca. 40 kB per side
+  // (8–9 kB gzip), mindre enn ett bilde.
   build: { inlineStylesheets: 'always' },
   // Astro 7 bruker JSX-regler for mellomrom som standard og fjerner mellomrom
   // mellom tekst og lenker over linjeskift («hyttedøra —se turtips»). Det
@@ -23,8 +27,8 @@ export default defineConfig({
   integrations: [
     sitemap({
       // /takk er kvitteringssiden etter en bookingforespørsel — den har ingen
-      // verdi i søk, og innholdet bygges fra URL-parametere. Den er merket
-      // noindex, og skal derfor heller ikke ligge i sitemapet. (404-siden
+      // verdi i søk, og innholdet finnes bare i fanen forespørselen ble sendt
+      // fra. Den er merket noindex, og skal heller ikke ligge i sitemapet. (404-siden
       // kommer uansett ikke med, siden Astro ikke regner den som en rute.)
       // /bedriftsbesok er en intern side for de ansatte (også noindex).
       filter: (side) => !side.endsWith('/takk/') && !side.endsWith('/bedriftsbesok/'),

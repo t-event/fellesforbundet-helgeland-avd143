@@ -16,11 +16,17 @@ const initialer = (navn: string) =>
   navn.split(/\s+/).map(d => d[0]).join('').slice(0, 2).toUpperCase();
 
 const verktoy = [
-  { ikon: 'book-open',      tittel: 'Håndbok for tillitsvalgte', tittel_en: 'Shop steward handbook', body: 'Rettigheter, plikter og praktiske råd i tillitsvervet.', body_en: 'Rights, duties and practical advice in the role.', href: 'https://www.fellesforbundet.no/for-tillitsvalgte/', ekstern: true },
-  { ikon: 'graduation-cap', tittel: 'Grunnopplæring',            tittel_en: 'Basic training',        body: 'Kurs og arrangementer for tillitsvalgte hos Fellesforbundet.', body_en: 'Courses and events for shop stewards at Fellesforbundet.', href: 'https://www.fellesforbundet.no/events/', ekstern: true },
+  { ikon: 'book-open',      tittel: 'Ny som tillitsvalgt?',      tittel_en: 'New as a shop steward?', body: 'Rettigheter, plikter og praktiske råd i tillitsvervet.', body_en: 'Rights, duties and practical advice in the role.', href: 'https://www.fellesforbundet.no/for-tillitsvalgte/', ekstern: true },
+  { ikon: 'graduation-cap', tittel: 'Grunnopplæring',            tittel_en: 'Basic training',        body: 'Gratis kurs for tillitsvalgte. Det digitale kurset Veiviseren finnes også på polsk og engelsk.', body_en: 'Free courses for shop stewards. The digital course Veiviseren is also available in Polish and English.', href: 'https://www.fellesforbundet.no/for-tillitsvalgte/kurs-og-skolering-for-tillitsvalgte/', ekstern: true },
   { ikon: 'phone',          tittel: 'Rådgivningstelefon',        tittel_en: 'Advisory line',         body: `Ring avdelingen på ${KONTAKT.telefonFormatert} når du står i en sak.`, body_en: `Call the branch on ${KONTAKT.telefonFormatert} when you face a case.`, href: `tel:+47${KONTAKT.telefon}`, ekstern: false },
-  { ikon: 'file-text',      tittel: 'Nyttige lenker',            tittel_en: 'Useful links',          body: 'Lov- og avtaleverk, LO Favør, advokatforsikring, Min side og mer — samlet på ett sted.', body_en: 'Laws and agreements, LO Favør, legal insurance, My page and more — gathered in one place.', href: `${base}/nyttige-lenker`, ekstern: false },
+  { ikon: 'file-text',      tittel: 'Nyttige lenker',            tittel_en: 'Useful links',          body: 'Lov- og avtaleverk, LO Favør, advokatforsikring, Min side og mer — samlet på ett sted.', body_en: 'Laws and agreements, LO Favør, legal insurance, My page and more — gathered in one place.', href: `${base}/nyttige-lenker/`, ekstern: false },
 ];
+
+// Engelsk bytter ut hele innholdet i elementet, så pil og lenker må ligge i data-en også.
+const pil = (ekstern: boolean) => `<span class="benefit-pil" aria-hidden="true">${ekstern ? '↗' : '→'}</span>`;
+const kontaktEn = (px: string) =>
+  `<a href="tel:+47${KONTAKT.telefon}" class="btn-link" style="font-size:${px};">${KONTAKT.telefonFormatert}</a>` +
+  ` <span class="muted"> · </span> <a href="mailto:${KONTAKT.epost}" class="btn-link" style="font-size:${px};">${KONTAKT.epost}</a>`;
 ---
 
 <Layout
@@ -81,7 +87,7 @@ const verktoy = [
           </div>
         ))}
       </div>
-      <p class="muted" style="font-size:13.5px; margin-top:14px;" data-en="Reach the staff through the branch office: ">
+      <p class="muted" style="font-size:13.5px; margin-top:14px;" data-en={`Reach the staff through the branch office: ${kontaktEn('13.5px')}`}>
         Du når de ansatte gjennom avdelingskontoret: <a href={`tel:+47${KONTAKT.telefon}`} class="btn-link" style="font-size:13.5px;">{KONTAKT.telefonFormatert}</a>
         <span class="muted"> · </span>
         <a href={`mailto:${KONTAKT.epost}`} class="btn-link" style="font-size:13.5px;">{KONTAKT.epost}</a>
@@ -96,7 +102,7 @@ const verktoy = [
          data-en="The board is elected by the members and leads the branch's work.">
         Styret velges av medlemmene og leder avdelingens arbeid.
       </p>
-      <p style="font-size:15px; margin-bottom:18px;" data-en="Branch office: ">
+      <p style="font-size:15px; margin-bottom:18px;" data-en={`Branch office: ${kontaktEn('15px')}`}>
         Avdelingskontoret: <a href={`tel:+47${KONTAKT.telefon}`} class="btn-link" style="font-size:15px;">{KONTAKT.telefonFormatert}</a>
         <span class="muted"> · </span>
         <a href={`mailto:${KONTAKT.epost}`} class="btn-link" style="font-size:15px;">{KONTAKT.epost}</a>
@@ -221,7 +227,7 @@ const verktoy = [
             rel={v.ekstern ? 'noopener noreferrer' : undefined}
           >
             <span class="benefit-ic" aria-hidden="true"><Icon name={v.ikon} size={22} /></span>
-            <h3 class="h3" style="font-size:17px; margin-bottom:6px; display:flex; align-items:center; gap:6px;" data-en={v.tittel_en}>
+            <h3 class="h3" style="font-size:17px; margin-bottom:6px; display:flex; align-items:center; gap:6px;" data-en={v.tittel_en + pil(v.ekstern)}>
               {v.tittel}<span class="benefit-pil" aria-hidden="true">{v.ekstern ? '↗' : '→'}</span>
             </h3>
             <p class="muted" style="font-size:14px; line-height:1.6;" data-en={v.body_en}>{v.body}</p>
@@ -241,7 +247,7 @@ const verktoy = [
             avdelingen. Ta kontakt for å høre mer.
           </p>
         </div>
-        <a href={`${base}/kontakt`} class="btn btn-primary" data-en="Get in touch →">Ta kontakt →</a>
+        <a href={`${base}/kontakt/`} class="btn btn-primary" data-en="Get in touch →">Ta kontakt →</a>
       </div>
     </div>
 

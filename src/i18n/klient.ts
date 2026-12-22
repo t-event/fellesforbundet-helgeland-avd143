@@ -2,7 +2,7 @@
 //
 // Tekst som lages av JavaScript — valideringsfeil i skjemaene, «Ledig fra i
 // dag», værmeldingens statuslinje — ligger ikke i HTML-en, og fanges derfor
-// ikke opp av data-en/ordbok-mekanikken i Layout.astro. Slike strenger skal gå
+// ikke opp av data-en/ordbok-mekanikken i bytt-sprak.ts. Slike strenger skal gå
 // gjennom `oversett()` her.
 //
 //   oversett('Oppgi navn.', 'Enter your name.')
@@ -15,6 +15,7 @@
 // oversettelsesmalen sammen med resten.
 
 import { ordbok, AKTIVE_SPRAK, type Sprakkode } from './sprak';
+import { nokkel } from './nokkel.js';
 
 // Locale for dato- og tallformatering per språk.
 const LOCALE: Record<string, string> = {
@@ -29,14 +30,6 @@ export function aktivtSprak(): Sprakkode {
   // Et språk kan ha blitt slått av igjen etter at noen valgte det.
   return AKTIVE_SPRAK.some(s => s.kode === lagret) ? (lagret as Sprakkode) : 'nb';
 }
-
-// Samme normalisering som i Layout.astro, slik at nøklene treffer hverandre.
-// Astro setter data-astro-cid-… på elementer for å scope CSS. Hashen endres
-// hver gang stilene i komponenten endres, så den MÅ ut av nøkkelen — ellers
-// ville en ren CSS-justering stille ugyldiggjøre alle oversettelsene på sida.
-const utenScope = (s: string) => s.replace(/\s*data-astro-cid-[\w-]+(?:="[^"]*")?/g, '');
-const nokkel = (s: string) =>
-  utenScope(s).replace(/\u00ad/g, '').replace(/\u00a0/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
 /**
  * Oversett en streng som lages i JavaScript.
@@ -78,7 +71,7 @@ export function locale(): string {
   return LOCALE[aktivtSprak()] ?? 'nb-NO';
 }
 
-/** Navnet på hendelsen Layout.astro sender når språket byttes. */
+/** Navnet på hendelsen bytt-sprak.ts sender når språket byttes. */
 export const SPRAKENDRET = 'sprakendret';
 
 /**

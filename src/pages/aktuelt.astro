@@ -1,17 +1,12 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import CircleMotif from '../components/CircleMotif.astro';
+import Icon from '../components/Icon.astro';
+import Arrangementer from '../components/Arrangementer.astro';
 import { KONTAKT } from '../config.ts';
 import arrangementData from '../data/arrangementer.json';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
-// Arrangementer hentes automatisk fra fellesforbundet.no (planlagt GitHub-jobb),
-// se scripts/update-arrangementer.mjs. Filtrer bort passerte ved build også.
-const MND = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
-const idag = new Date(); idag.setHours(0, 0, 0, 0);
-const arrangementer = (arrangementData.arrangementer ?? [])
-  .filter(a => new Date(a.dato) >= idag)
-  .map(a => { const d = new Date(a.dato); return { ...a, dag: d.getDate(), mnd: MND[d.getMonth()], aar: d.getFullYear() }; });
 ---
 
 <Layout
@@ -27,9 +22,9 @@ const arrangementer = (arrangementData.arrangementer ?? [])
       <span class="hero-pill" data-en="News">Aktuelt</span>
       <h1 class="h1" style="max-width:16ch; margin-top:18px;" data-en="News from the branch">Nytt fra avdelingen</h1>
       <p class="lead" style="max-width:60ch; margin-top:20px;"
-         data-en="Follow the branch's news and updates on Facebook — and see upcoming courses and conferences in Nordland from Fellesforbundet.">
+         data-en="Follow the branch's news and updates on Facebook — and see upcoming courses and conferences from Fellesforbundet.">
         Følg avdelingens nyheter og oppdateringer på Facebook — og se kommende kurs og konferanser
-        i Nordland fra Fellesforbundet.
+        fra Fellesforbundet.
       </p>
     </div>
   </div>
@@ -49,10 +44,10 @@ const arrangementer = (arrangementData.arrangementer ?? [])
             Nyheter, arrangementer og oppdateringer fra avdelingen. De siste innleggene lastes
             inn her når du velger å vise dem.
           </p>
-          <!-- Facebook-innlegg: lastes når «Godta alle» er valgt (cookie-samtykke) -->
+          <!-- Facebook-innlegg: lastes når Facebook er godtatt (cookie-samtykke) -->
           <div class="fb-embed" id="fb-embed" data-href={KONTAKT.facebookUrl}>
             <div class="fb-placeholder">
-              <span aria-hidden="true" style="font-size:32px;">📘</span>
+              <span aria-hidden="true" style="display:inline-flex; color:var(--rod);"><Icon name="message-circle" size={32} /></span>
               <p style="font-weight:800; margin:10px 0 4px;" data-en="Facebook posts require cookies">Facebook-innlegg krever informasjonskapsler</p>
               <p class="muted" style="font-size:13px; max-width:38ch; margin:0 auto 16px; line-height:1.5;"
                  data-en="Embedded posts load from facebook.com, which sets cookies. Accept cookies to view them here.">
@@ -60,38 +55,25 @@ const arrangementer = (arrangementData.arrangementer ?? [])
               </p>
               <button class="btn btn-primary" id="fb-load" type="button" data-en="Accept cookies & show posts">Godta og vis innlegg</button>
             </div>
+            {/* Ligger bak innleggene, og synes bare når Facebook er blokkert. */}
+            <p class="fb-reserve" hidden>
+              <span data-en="Are the posts not showing?">Vises ikke innleggene?</span>
+              <a href={KONTAKT.facebookUrl} target="_blank" rel="noopener noreferrer" class="btn-link" data-en="Open Facebook ↗">Åpne Facebook ↗</a>
+            </p>
           </div>
           <a href={KONTAKT.facebookUrl} target="_blank" rel="noopener noreferrer" class="btn-link" style="display:inline-block; margin-top:16px;" data-en="Open Facebook ↗">Åpne Facebook ↗</a>
         </div>
 
         <!-- Høyre: Kurs & konferanser (kilde: fellesforbundet.no) -->
         <div>
-          <span class="eyebrow" data-en="Courses & conferences">Kurs & konferanser</span>
-          <h2 class="h2" style="margin:6px 0 12px;" data-en="Courses and conferences in Nordland">Kurs og konferanser i Nordland</h2>
+          <span class="eyebrow">Fellesforbundet</span>
+          <h2 class="h2" style="margin:6px 0 12px;" data-en="Courses and conferences">Kurs og konferanser</h2>
           <p class="muted" style="font-size:15.5px; line-height:1.65; margin-bottom:18px;"
-             data-en="From Fellesforbundet. Sign up via fellesforbundet.no.">
-            Fra Fellesforbundet. Påmelding skjer på fellesforbundet.no.
+             data-en="In Nordland and elsewhere in the country. Check the deadline and sign up at fellesforbundet.no.">
+            I Nordland og ellers i landet. Sjekk fristen og meld deg på hos fellesforbundet.no.
           </p>
 
-          {arrangementer.length > 0 ? (
-            <div class="arr-liste">
-              {arrangementer.slice(0, 6).map(a => (
-                <a href={a.url} target="_blank" rel="noopener noreferrer" class="arr-item">
-                  <span class="arr-dato" aria-hidden="true">
-                    <span class="arr-mnd">{a.mnd}</span>
-                    <span class="arr-dag">{a.dag}</span>
-                  </span>
-                  <span class="arr-body">
-                    <span class={`arr-type${a.type === 'Konferanse' ? ' arr-type--konf' : ''}`} data-en={a.type === 'Konferanse' ? 'Conference' : 'Course'}>{a.type}</span>
-                    <b class="arr-tittel">{a.tittel} ↗</b>
-                    <span class="muted arr-meta">{a.dag}. {a.mnd} {a.aar}{a.sted ? ` · ${a.sted}` : ''}</span>
-                  </span>
-                </a>
-              ))}
-            </div>
-          ) : (
-            <p class="muted" data-en="No upcoming courses or conferences registered right now.">Ingen kommende kurs eller konferanser registrert akkurat nå.</p>
-          )}
+          <Arrangementer antall={6} />
 
           <a href={arrangementData.kildeUrl} target="_blank" rel="noopener noreferrer" class="btn-link" style="display:inline-block; margin-top:18px;" data-en="See all at fellesforbundet.no ↗">Se alle på fellesforbundet.no ↗</a>
         </div>
@@ -109,7 +91,7 @@ const arrangementer = (arrangementData.arrangementer ?? [])
             Ta kontakt med avdelingen — vi vil høre fra medlemmene.
           </p>
         </div>
-        <a href={`${base}/kontakt`} class="btn btn-primary" data-en="Contact the branch →">Kontakt avdelingen →</a>
+        <a href={`${base}/kontakt/`} class="btn btn-primary" data-en="Contact the branch →">Kontakt avdelingen →</a>
       </div>
     </div>
 
@@ -117,26 +99,30 @@ const arrangementer = (arrangementData.arrangementer ?? [])
 </Layout>
 
 <style>
-  .fb-embed { border: 1px solid var(--kantlinje); border-radius: 4px; overflow: hidden; background: var(--flate); min-height: 320px; display: flex; justify-content: center; }
+  .fb-embed { border: 1px solid var(--kantlinje); border-radius: 4px; overflow: hidden; background: var(--flate); min-height: 320px; position: relative; display: flex; justify-content: center; }
   .fb-placeholder { margin: auto; text-align: center; padding: 40px 24px; }
-  .fb-embed iframe { display: block; max-width: 100%; border: 0; }
+  .fb-placeholder[hidden], .fb-reserve[hidden] { display: none; }
+  .fb-reserve { position: absolute; inset: 0; display: flex; flex-wrap: wrap; gap: 0 6px; align-content: center; justify-content: center; padding: 24px; font-size: 14px; }
+  .fb-embed :global(iframe) { display: block; position: relative; max-width: 100%; border: 0; }
 </style>
 
 <script>
-  const wrap = document.getElementById('fb-embed');
-  let lastet = false;
+  import { folgSamtykke, lagreSamtykke } from '../utils/samtykke.ts';
 
-  function lastFacebook() {
-    if (!wrap || lastet) return;
-    lastet = true;
-    const href = wrap.getAttribute('data-href') || '';
+  const wrap = document.getElementById('fb-embed')!;
+  const plassholder = wrap.querySelector<HTMLElement>('.fb-placeholder')!;
+  const reserve = wrap.querySelector<HTMLElement>('.fb-reserve')!;
+  let ifr: HTMLIFrameElement | null = null;
+
+  function visFacebook() {
+    if (ifr) return;
+    const href = wrap.dataset.href || '';
     // Facebook-plugin har fast pikselbredde (min 180, maks 500). Mål containeren
     // og be Facebook rendre til den bredden, ellers kuttes innlegget på mobil.
     const bredde = Math.max(180, Math.min(500, Math.floor(wrap.clientWidth) || 500));
-    const src = 'https://www.facebook.com/plugins/page.php?href=' + encodeURIComponent(href)
+    ifr = document.createElement('iframe');
+    ifr.src = 'https://www.facebook.com/plugins/page.php?href=' + encodeURIComponent(href)
       + '&tabs=timeline&width=' + bredde + '&height=720&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=false';
-    const ifr = document.createElement('iframe');
-    ifr.src = src;
     ifr.style.cssText = 'width:' + bredde + 'px;max-width:100%;height:720px;border:0;overflow:hidden;';
     ifr.setAttribute('scrolling', 'no');
     ifr.setAttribute('frameborder', '0');
@@ -144,23 +130,21 @@ const arrangementer = (arrangementData.arrangementer ?? [])
     ifr.setAttribute('allow', 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share');
     ifr.setAttribute('loading', 'lazy');
     ifr.title = 'Facebook-innlegg fra Fellesforbundet Helgeland avd. 143';
-    wrap.innerHTML = '';
+    plassholder.hidden = true;
+    reserve.hidden = false;
     wrap.appendChild(ifr);
   }
+  function skjulFacebook() {
+    ifr?.remove();
+    ifr = null;
+    plassholder.hidden = false;
+    reserve.hidden = true;
+  }
 
-  // Auto-last hvis brukeren allerede har godtatt alle informasjonskapsler.
-  let samtykke: string | null = null;
-  try { samtykke = localStorage.getItem('samtykke'); } catch (e) {}
-  if (samtykke === 'alle') lastFacebook();
-
-  // Last når samtykke gis (banner eller knappen under).
-  document.addEventListener('samtykke-endret', (e) => {
-    if ((e as CustomEvent).detail === 'alle') lastFacebook();
-  });
-
-  // Knappen i notisen: godta alle + last.
+  folgSamtykke('facebook', visFacebook, skjulFacebook);
+  // Knappen gir bare samtykke til Facebook, ikke til Google Maps.
   document.getElementById('fb-load')?.addEventListener('click', () => {
-    try { localStorage.setItem('samtykke', 'alle'); } catch (e) {}
-    document.dispatchEvent(new CustomEvent('samtykke-endret', { detail: 'alle' }));
+    lagreSamtykke({ facebook: true });
+    ifr?.focus(); // knappen er borte nå
   });
 </script>

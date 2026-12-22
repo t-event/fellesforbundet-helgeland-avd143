@@ -3,7 +3,9 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import CookieConsent from '../components/CookieConsent.astro';
-import { KONTAKT } from '../config.ts';
+import EksternLenkeVarsel from '../components/EksternLenkeVarsel.astro';
+import { KONTAKT, KONTORER } from '../config.ts';
+import { AKTIVE_SPRAK } from '../i18n/sprak.ts';
 
 // Fontene importeres for å få tak i den hashede URL-en, slik at de kan
 // forhåndslastes. Uten det oppdages de først når nettleseren har parset CSS-en,
@@ -72,6 +74,75 @@ const morkeHero = new Set([
   'om-oss', 'kontakt', 'hytter', 'turtips', 'umbukta',
 ]);
 const brodsmuleMork = morkeHero.has(sti);
+
+// Språkene som ligger i en ordbok, altså alle unntatt norsk og engelsk.
+const ordbokSprak = AKTIVE_SPRAK.filter(s => !s.innebygd);
+
+// Tilbudet til førstegangsbesøkende som har et av språkene i nettleseren. Står
+// på deres eget språk, så det skal ikke i ordboka. Engelsk er utelatt med vilje:
+// mange nordmenn har nettleseren på engelsk.
+const SPRAKTILBUD: Record<string, string> = {
+  ro: 'Acest site este disponibil și în limba română.',
+  es: 'Este sitio también está disponible en español.',
+  pl: 'Ta strona jest dostępna także po polsku.',
+  lt: 'Ši svetainė prieinama ir lietuvių kalba.',
+  lv: 'Šī vietne ir pieejama arī latviešu valodā.',
+};
+const spraktilbud = Object.fromEntries(
+  ordbokSprak.map(s => [s.kode, { tekst: SPRAKTILBUD[s.kode] ?? s.navn, navn: s.navn }]),
+);
+
+// ── Schema.org ──────────────────────────────────────────────────────
+const adresse = (k: { adresse: string; postnummer: string; poststed: string }) => ({
+  "@type": "PostalAddress",
+  "streetAddress": k.adresse,
+  "addressLocality": k.poststed,
+  "postalCode": k.postnummer,
+  "addressCountry": "NO",
+});
+const [apner, stenger] = KONTAKT.apningstider.split('–');
+const organisasjon = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": siteUrl + base + "/#organisasjon",
+  "name": "Fellesforbundet Helgeland avd. 143",
+  "alternateName": ["Fellesforbundet avd. 143", "FFH avd. 143"],
+  "description": "Lokal fagforening som organiserer arbeidsfolk i industri, bygg, transport og service på Helgeland.",
+  "url": siteUrl + base,
+  // Det røde merket. Den fulle logoen er hvit og forsvinner på Googles hvite bakgrunn.
+  "logo": siteUrl + base + "/icon-512.png",
+  "image": siteUrl + base + "/images/og/og-default.jpg",
+  "email": KONTAKT.epost,
+  "telephone": "+47-" + KONTAKT.telefon,
+  "foundingDate": "1965",
+  "areaServed": { "@type": "AdministrativeArea", "name": "Helgeland, Nordland, Norge" },
+  "parentOrganization": { "@type": "Organization", "name": "Fellesforbundet", "url": "https://www.fellesforbundet.no" },
+  "sameAs": [KONTAKT.facebookUrl, KONTAKT.fellesforbundetUrl, KONTAKT.brreg],
+  "contactPoint": {
+    "@type": "ContactPoint",
+    "telephone": "+47-" + KONTAKT.telefon,
+    "email": KONTAKT.epost,
+    "contactType": "customer service",
+    "areaServed": "NO",
+    "availableLanguage": ["Norwegian", "English", "Polish", "Romanian", "Lithuanian", "Spanish", "Latvian"],
+  },
+  "address": adresse(KONTAKT),
+  // Åpningstider hører til et sted, ikke en organisasjon. Bare hovedkontoret har
+  // faste tider; de to andre har fleksitid og står bare med adresse.
+  "location": KONTORER.map(k => ({
+    "@type": "Place",
+    "name": "Fellesforbundet Helgeland avd. 143, " + k.sted,
+    "address": adresse(k),
+    ...(k.hovedkontor && {
+      "openingHoursSpecification": {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        "opens": apner,
+        "closes": stenger,
+      },
+    }),
+  })),
+};
 ---
 <!doctype html>
 <html lang={lang} data-base={base}>
@@ -80,37 +151,20 @@ const brodsmuleMork = morkeHero.has(sti);
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#1A1836" />
 
-  {/* hCaptcha viser sin egen tekst («Jeg er ikke en robot») på det språket
-      widgeten får ved rendring. Web3Forms-scriptet rendrer den så snart det er
-      lastet, altså før modulskriptet nederst rekker å bytte språk. Derfor
-      settes data-hl så tidlig som mulig, rett fra localStorage. */}
-  <script is:inline>
-    (function () {
-      var kart = { nb: 'no', en: 'en', pl: 'pl', ro: 'ro', es: 'es', lt: 'lt', lv: 'lv' };
-      var valgt = 'nb';
-      try { valgt = localStorage.getItem('lang') || 'nb'; } catch (e) {}
-      var hl = kart[valgt] || 'no';
-      document.documentElement.setAttribute('data-hcaptcha-hl', hl);
-      document.addEventListener('DOMContentLoaded', function () {
-        var captchaer = document.querySelectorAll('.h-captcha');
-        captchaer.forEach(function (el) {
-          el.setAttribute('data-hl', hl);
-          // Vanlig hCaptcha er 302 px bred og stikker ut av smale skjemaer
-          // (f.eks. påske-skjemaet på mobil). Da brukes den kompakte varianten.
-          if (el.clientWidth && el.clientWidth < 302) el.setAttribute('data-size', 'compact');
-        });
-        // Web3Forms-klienten (som laster hCaptcha) hentes FØRST NÅ, etter at
-        // språk og størrelse er satt. Lå den som en async <script>-tagg i sida,
-        // kunne den tegne opp widgeten før dette, og da gjaldt ikke innstillingene.
-        // Modulskriptene (som viser påske-seksjonen) har kjørt før DOMContentLoaded.
-        if (captchaer.length) {
-          var w3f = document.createElement('script');
-          w3f.src = 'https://web3forms.com/client/script.js';
-          w3f.async = true;
-          document.body.appendChild(w3f);
-        }
-      });
-    })();
+  {/* Har den besøkende valgt et språk med ordbok, hentes den med en gang. Da
+      står norsk tekst kortest mulig før den byttes (se src/i18n/bytt-sprak.ts). */}
+  <script is:inline define:vars={{ base, koder: ordbokSprak.map(s => s.kode) }}>
+    try {
+      const lang = localStorage.getItem('lang');
+      if (koder.includes(lang)) {
+        const l = document.createElement('link');
+        l.rel = 'preload';
+        l.as = 'fetch';
+        l.crossOrigin = 'anonymous';
+        l.href = `${base}/i18n/${lang}.json`;
+        document.head.appendChild(l);
+      }
+    } catch { /* privat vindu */ }
   </script>
 
   {/* Fontene lastes samtidig med HTML-en i stedet for etter CSS-parsing.
@@ -125,17 +179,17 @@ const brodsmuleMork = morkeHero.has(sti);
        er begrenset til det siden faktisk bruker — oppdater ved nye integrasjoner:
        img-src (Statens vegvesen-webkamera + hCaptcha), frame-src (Google Maps +
        Facebook + hCaptcha), connect-src (Yr + Web3Forms + hCaptcha), script-src
-       (Web3Forms-klient + hCaptcha).
+       (hCaptcha).
 
        Cloudflare Web Analytics er fjernet (2. nov. 2026): proxy er av, så ingen
        beacon injiseres, og cloudflareinsights.com er tatt ut av CSP-en.
 
        connect-src MÅ ha 'self' — kalender/booking
        henter availability.json fra eget domene, og connect-src overstyrer default-src.
-       hCaptcha (spamvern på skjemaene) laster fra hcaptcha.com/*.hcaptcha.com, og
-       widget-scriptet fra web3forms.com. NB: frame-ancestors/sandbox ignoreres i
+       hCaptcha (spamvern på skjemaene) laster fra hcaptcha.com/*.hcaptcha.com
+       (src/utils/captcha.ts); web3forms.com får bare selve innsendingen. NB: frame-ancestors/sandbox ignoreres i
        meta-CSP og settes ikke her. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; img-src 'self' data: https://kamera.atlas.vegvesen.no https://*.hcaptcha.com; font-src 'self'; style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com; script-src 'self' 'unsafe-inline' https://web3forms.com https://hcaptcha.com https://*.hcaptcha.com; connect-src 'self' https://api.met.no https://api.web3forms.com https://hcaptcha.com https://*.hcaptcha.com; frame-src https://www.google.com https://maps.google.com https://www.facebook.com https://hcaptcha.com https://*.hcaptcha.com; form-action 'self' https://api.web3forms.com" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; img-src 'self' data: https://kamera.atlas.vegvesen.no https://*.hcaptcha.com; font-src 'self'; style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com; script-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com; connect-src 'self' https://api.met.no https://api.web3forms.com https://hcaptcha.com https://*.hcaptcha.com; frame-src https://www.google.com https://maps.google.com https://www.facebook.com https://hcaptcha.com https://*.hcaptcha.com; form-action 'self' https://api.web3forms.com" />
 
   <!-- Tittel og meta -->
   <title>{title}</title>
@@ -173,44 +227,19 @@ const brodsmuleMork = morkeHero.has(sti);
       finnes — den er en av de få typene Google faktisk viser i resultatlista.
       (FAQPage er utelatt med vilje: Google begrenset FAQ-rike resultater til
       myndighets- og helsenettsteder i 2023, så det ville ikke gitt utslag.) */}
-  <script type="application/ld+json" set:html={JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "@id": siteUrl + base + "/#organisasjon",
-    "name": "Fellesforbundet Helgeland avd. 143",
-    "alternateName": ["Fellesforbundet avd. 143", "FFH avd. 143"],
-    "description": "Lokal fagforening som organiserer arbeidsfolk i industri, bygg, transport og service på Helgeland.",
-    "url": siteUrl + base,
-    "logo": siteUrl + base + "/images/logo/ff_logo_hvit_rgb-01.png",
-    "image": siteUrl + base + "/images/og/og-default.jpg",
-    "email": "avd143@fellesforbundet.org",
-    "telephone": "+47-75151228",
-    "foundingDate": "1965",
-    "areaServed": { "@type": "AdministrativeArea", "name": "Helgeland, Nordland, Norge" },
-    "parentOrganization": { "@type": "Organization", "name": "Fellesforbundet", "url": "https://www.fellesforbundet.no" },
-    "sameAs": [KONTAKT.facebookUrl, KONTAKT.fellesforbundetUrl, KONTAKT.brreg],
-    "openingHoursSpecification": {
-      "@type": "OpeningHoursSpecification",
-      "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-      "opens": "08:00",
-      "closes": "15:30"
-    },
-    "contactPoint": {
-      "@type": "ContactPoint",
-      "telephone": "+47-75151228",
-      "email": "avd143@fellesforbundet.org",
-      "contactType": "customer service",
-      "areaServed": "NO",
-      "availableLanguage": ["Norwegian", "English", "Polish", "Romanian", "Lithuanian", "Spanish", "Latvian"]
-    },
-    "address": {
-      "@type": "PostalAddress",
-      "streetAddress": "Søndre gate 13",
-      "addressLocality": "Mo i Rana",
-      "postalCode": "8624",
-      "addressCountry": "NO"
-    }
-  })} />
+  <script type="application/ld+json" set:html={JSON.stringify(organisasjon)} />
+
+  {/* Navnet Google bør vise over treffene. Skal bare stå på forsiden. */}
+  {sti === '' && (
+    <script type="application/ld+json" set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": organisasjon.name,
+      "alternateName": organisasjon.alternateName,
+      "url": siteUrl + base + "/",
+      "publisher": { "@id": organisasjon["@id"] },
+    })} />
+  )}
 
   {brodsmule && (
     <script type="application/ld+json" set:html={JSON.stringify({
@@ -233,6 +262,7 @@ const brodsmuleMork = morkeHero.has(sti);
 </head>
 <body data-tittel-no={title} data-tittel-en={titleEn ?? title}>
   <a class="skip-link" href="#main-content" data-en="Skip to content">Hopp til innhold</a>
+  <CookieConsent />
   <Header />
 
   {/* Vises bare når den besøkende har valgt et annet språk enn norsk. Norsk er
@@ -259,12 +289,47 @@ const brodsmuleMork = morkeHero.has(sti);
       </button>
     </div>
   </div>
+  <div class="sprak-notis" id="sprak-tilbud" hidden>
+    <div class="container sprak-notis-inner">
+      <p></p>
+      <span class="sprak-tilbud-knapper">
+        <button type="button" class="sprak-notis-knapp"></button>
+        <button type="button" class="sprak-notis-knapp" data-lang="nb" lang="no">Norsk</button>
+      </span>
+    </div>
+  </div>
+  {/* Viser riktig linje før sida tegnes. Gjorde modulskriptet dette, ville alt
+      innholdet hoppet ned hver gang en side åpnes. */}
+  <script is:inline define:vars={{ spraktilbud }}>
+    (function () {
+      let lagret = null, lukket = false;
+      try {
+        lagret = localStorage.getItem('lang');
+        lukket = sessionStorage.getItem('sprak-notis-lukket') === '1';
+      } catch { return; /* privat vindu: valget kan ikke huskes */ }
+      if (lagret) {
+        const kjent = lagret === 'en' || lagret in spraktilbud;
+        document.getElementById('sprak-notis').hidden = lukket || !kjent;
+        return;
+      }
+      // Bare førstevalget i nettleseren teller, ellers er det en gjetning.
+      const kode = (navigator.language || '').slice(0, 2).toLowerCase();
+      const tilbud = spraktilbud[kode];
+      if (!tilbud) return;
+      const boks = document.getElementById('sprak-tilbud');
+      const knapp = boks.querySelector('button');
+      boks.querySelector('p').textContent = tilbud.tekst;
+      knapp.textContent = tilbud.navn;
+      knapp.dataset.lang = boks.lang = kode;
+      boks.hidden = false;
+    })();
+  </script>
   {brodsmule && (
     <nav class={`brodsmule${brodsmuleMork ? ' brodsmule--mork' : ''}`} aria-label="Du er her" data-en-aria="You are here">
       <div class="container">
         <a href={`${base}/`} data-en="Home">Forsiden</a>
         <span class="brodsmule-sep" aria-hidden="true">/</span>
-        <span class="brodsmule-na" data-en={brodsmule.en}>{brodsmule.no}</span>
+        <span class="brodsmule-na" aria-current="page" data-en={brodsmule.en}>{brodsmule.no}</span>
       </div>
     </nav>
   )}
@@ -272,263 +337,21 @@ const brodsmuleMork = morkeHero.has(sti);
     <slot />
   </main>
   <Footer />
-  <CookieConsent />
 
-  <!-- Varsel før man forlater avdelingens nettside til en ekstern side -->
-  <div class="ext-modal" id="ext-modal" role="dialog" aria-modal="true" aria-labelledby="ext-tittel" aria-describedby="ext-tekst">
-    <div class="ext-modal-overlay" aria-hidden="true"></div>
-    <div class="ext-modal-box">
-      <div class="ext-modal-ic" aria-hidden="true">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-      </div>
-      <h2 id="ext-tittel" data-en="You are leaving our website">Du forlater avdelingens nettside</h2>
-      <p id="ext-tekst" data-en="You are being sent to an external website that the branch does not control:">Du sendes nå til en ekstern nettside som avdelingen ikke har kontroll over:</p>
-      <strong class="ext-host" id="ext-host"></strong>
-      <div class="ext-actions">
-        <button type="button" class="btn btn-primary" id="ext-go" data-en="Continue to the site">Fortsett til siden</button>
-        <button type="button" class="btn btn-secondary" id="ext-cancel" data-en="Cancel">Avbryt</button>
-      </div>
-    </div>
-  </div>
+  <EksternLenkeVarsel />
 
-  <!-- Språkbytte-skript (initialiseres fra lagret localStorage-preferanse) -->
+  <!-- Språkbytte og captcha -->
   <script>
-    import { translations } from '../i18n/translations.ts';
-    import { ordbok, hentOrdbok, AKTIVE_SPRAK, type Sprakkode } from '../i18n/sprak.ts';
-    import { oversett as oversettKlient, locale as localeKlient } from '../i18n/klient.ts';
-
-    // Skript som bruker define:vars blir klassiske inline-skript og kan ikke
-    // importere noe (se BookingForm, WeatherWidget og takk). De når hjelperne
-    // her i stedet. Dette skriptet er en modul og kjører etter dem, så de må
-    // tåle at window.ffhI18n ennå ikke finnes — de faller da tilbake til norsk
-    // og tegnes på nytt av «sprakendret» rett etter.
-    (window as typeof window & { ffhI18n?: unknown }).ffhI18n = {
-      oversett: oversettKlient,
-      locale: localeKlient,
-    };
-
-    // Norsk ligger i HTML-en. Engelsk ligger ved siden av, i data-en. Alle
-    // andre språk slås opp i en ordbok på den norske teksten — da trenger vi
-    // ikke ett attributt per språk på hvert eneste element (det ville blitt
-    // over to tusen). Mangler en tekst i ordboka, faller den tilbake til norsk.
-    const HTML_LANG: Record<string, string> = Object.fromEntries(
-      AKTIVE_SPRAK.map(s => [s.kode, s.htmlLang]),
-    );
-    const NAVN: Record<string, string> = Object.fromEntries(
-      AKTIVE_SPRAK.map(s => [s.kode, s.navn]),
-    );
-
-    // Original (norsk) innhold, slik at vi alltid kan slå opp og bytte tilbake.
-    const noHtml = new WeakMap<HTMLElement, string>();
-    const noPh   = new WeakMap<HTMLInputElement | HTMLTextAreaElement, string>();
-    const noAttr = new WeakMap<HTMLElement, Record<string, string>>();
-
-    // Ordboknøkkelen er den norske teksten med normalisert mellomrom, slik at
-    // innrykk i HTML-en ikke gjør oppslaget avhengig av formatering.
-    // Astro setter data-astro-cid-… på elementer for å scope CSS. Hashen endres
-    // hver gang stilene i komponenten endres, så den MÅ ut av nøkkelen — ellers
-    // ville en ren CSS-justering stille ugyldiggjøre alle oversettelsene på sida.
-    const utenScope = (s: string) => s.replace(/\s*data-astro-cid-[\w-]+(?:="[^"]*")?/g, '');
-    const nokkel = (s: string) =>
-      utenScope(s).replace(/\u00ad/g, '').replace(/\u00a0/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-
-    function slaOpp(norsk: string, lang: Sprakkode): string {
-      if (lang === 'nb') return norsk;
-      const treff = ordbok(lang)[nokkel(norsk)];
-      return treff && treff.trim() !== '' ? treff : norsk;
-    }
-
-    // Ordboka hentes med fetch, ikke fra JS-bunten. applyLang tegner opp med
-    // det som finnes nå, og tegner på nytt når fila er lastet — da blokkerer
-    // ikke hentingen første visning.
-    const BASE = document.documentElement.dataset.base ?? '';
-    function byttSprak(lang: Sprakkode) {
-      applyLang(lang);
-      if (lang !== 'nb' && lang !== 'en') {
-        hentOrdbok(lang, BASE).then(() => applyLang(lang));
-      }
-    }
-
-    // Er sida allerede norsk, og har vi ikke rørt noen tekst, står alt riktig
-    // i HTML-en fra før. Da hopper vi over hele tekstpasset — det er over
-    // hundre innerHTML-skrivinger som ellers ville skjedd på hver sidevisning
-    // for norske brukere, uten å endre noe.
-    let harEndretTekst = false;
-
-    function applyLang(lang: Sprakkode) {
-      const trengerTekstpass = lang !== 'nb' || harEndretTekst;
-      if (trengerTekstpass) harEndretTekst = lang !== 'nb';
-
-      const t = translations[lang as 'nb' | 'en'] ?? translations.nb;
-      const nb = translations.nb;
-
-      if (trengerTekstpass) {
-      // 1) Delte strenger med nøkkel (nav, overskrifter, skjemaetiketter).
-      document.querySelectorAll<HTMLElement>('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n') as keyof typeof nb;
-        if (!key || !(key in nb)) return;
-        el.textContent = lang === 'nb' || lang === 'en' ? t[key] : slaOpp(nb[key], lang);
-      });
-      document.querySelectorAll<HTMLElement>('[data-i18n-placeholder]').forEach(el => {
-        const key = el.getAttribute('data-i18n-placeholder') as keyof typeof nb;
-        if (!key || !(key in nb)) return;
-        if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
-          el.placeholder = lang === 'nb' || lang === 'en' ? t[key] : slaOpp(nb[key], lang);
-        }
-      });
-
-      // 2) Tekst som står inline i HTML-en. Norsk caches ved første kjøring.
-      document.querySelectorAll<HTMLElement>('[data-en]').forEach(el => {
-        if (!noHtml.has(el)) noHtml.set(el, el.innerHTML);
-        const norsk = noHtml.get(el) ?? '';
-        if (lang === 'nb') { el.innerHTML = norsk; return; }
-
-        // Setninger deles opp rundt lenker: «Ring oss på » + <a>tlf</a> +
-        // « eller send e-post til » + <a>e-post</a>. Mellomrommet i start og
-        // slutt bærer avstanden, men ordboknøkkelen er trimmet — ellers ville
-        // innrykk i HTML-en gjort oppslaget avhengig av formatering. Derfor
-        // settes ytre mellomrom tilbake fra originalen. Da kan heller ikke en
-        // oversetter miste dem ved et uhell.
-        const foran = norsk.match(/^\s*/)?.[0] ?? '';
-        const bak   = norsk.match(/\s*$/)?.[0] ?? '';
-        const ny = lang === 'en' ? (el.getAttribute('data-en') ?? norsk) : slaOpp(norsk, lang);
-        el.innerHTML = foran + ny.replace(/^\s+|\s+$/g, '') + bak;
-      });
-      document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-en-ph]').forEach(el => {
-        if (!noPh.has(el)) noPh.set(el, el.placeholder);
-        const norsk = noPh.get(el) ?? '';
-        el.placeholder = lang === 'nb' ? norsk
-          : lang === 'en' ? (el.getAttribute('data-en-ph') ?? norsk)
-          : slaOpp(norsk, lang);
-      });
-
-      // Attributter som leses opp av skjermlesere eller vises som hjelpetekst.
-      // De er ikke tekstnoder, så de fanges ikke av [data-en] over.
-      for (const [attr, kilde] of [['aria-label', 'data-en-aria'], ['title', 'data-en-title'], ['alt', 'data-en-alt']] as const) {
-        document.querySelectorAll<HTMLElement>(`[${kilde}]`).forEach(el => {
-          if (!noAttr.has(el)) noAttr.set(el, {});
-          const cache = noAttr.get(el)!;
-          if (cache[attr] === undefined) cache[attr] = el.getAttribute(attr) ?? '';
-          const norsk = cache[attr];
-          el.setAttribute(attr, lang === 'nb' ? norsk
-            : lang === 'en' ? (el.getAttribute(kilde) ?? norsk)
-            : slaOpp(norsk, lang));
-        });
-      }
-
-      }
-
-      document.documentElement.lang = HTML_LANG[lang] ?? 'no';
-
-      // Fanetittelen fulgte ikke språkvalget: <html lang="en"> med norsk
-      // <title> er det bokmerker og fanen viser. Den norske står fortsatt i
-      // HTML-en, så søkemotorer ser den.
-      const tNo = document.body.dataset.tittelNo;
-      const tEn = document.body.dataset.tittelEn;
-      if (tNo) document.title = lang === 'nb' ? tNo : lang === 'en' ? (tEn ?? tNo) : slaOpp(tNo, lang);
-
-      // Notis om at norsk er den offisielle teksten. Vises på alt annet enn
-      // norsk, med mindre den besøkende har lukket den i denne fanen.
-      const notis = document.getElementById('sprak-notis');
-      if (notis) {
-        let lukket = false;
-        try { lukket = sessionStorage.getItem('sprak-notis-lukket') === '1'; } catch { /* privat vindu */ }
-        notis.hidden = lang === 'nb' || lukket;
-      }
-
-      // Oppdater begge varianter av språkvelgeren (flaggrad og nedtrekksmeny).
-      document.querySelectorAll<HTMLElement>('.lang button').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.lang === lang);
-      });
-      document.querySelectorAll<HTMLElement>('.lang-liste button').forEach(btn => {
-        btn.setAttribute('aria-selected', String(btn.dataset.lang === lang));
-      });
-      const navnEl  = document.getElementById('lang-knapp-navn');
-      const flaggEl = document.getElementById('lang-knapp-flagg');
-      const valgt   = document.querySelector<HTMLElement>(`.lang-liste button[data-lang="${lang}"]`);
-      if (navnEl) navnEl.textContent = NAVN[lang] ?? 'Norsk';
-      if (flaggEl && valgt?.querySelector('svg')) {
-        flaggEl.innerHTML = valgt.querySelector('svg')!.outerHTML;
-      }
-
-      try { localStorage.setItem('lang', lang); } catch { /* privat vindu */ }
-
-      // hCaptcha rendrer sin egen tekst én gang, ved lasting. Er widgeten
-      // allerede tegnet opp, kan språket bare byttes ved å laste sida på nytt.
-      // Det gjøres bare når det faktisk står en captcha på sida.
-      const HL: Record<string, string> = { nb: 'no', en: 'en', pl: 'pl', ro: 'ro', es: 'es', lt: 'lt', lv: 'lv' };
-      const onsket = HL[lang] ?? 'no';
-      const captcha = document.querySelector('.h-captcha iframe');
-      if (captcha && document.documentElement.dataset.hcaptchaHl !== onsket) {
-        document.documentElement.dataset.hcaptchaHl = onsket;
-        try { localStorage.setItem('lang', lang); } catch { /* privat vindu */ }
-        location.reload();
-        return;
-      }
-
-      // Si fra til skript som tegner opp eget innhold (kalender, værwidget,
-      // datoer). De skal IKKE lytte på klikk i språkvelgeren selv — markupen
-      // der er ulik med to og med flere språk.
-      document.dispatchEvent(new CustomEvent('sprakendret', { detail: lang }));
-    }
-
-    let lagret: string | null = null;
-    try { lagret = localStorage.getItem('lang'); } catch { /* privat vindu */ }
-    // Et språk kan ha blitt slått av igjen etter at noen valgte det.
-    const gyldig = AKTIVE_SPRAK.some(s => s.kode === lagret);
-    byttSprak((gyldig ? lagret : 'nb') as Sprakkode);
-
-    document.querySelectorAll<HTMLElement>('.lang button, .lang-liste button').forEach(btn => {
-      btn.addEventListener('click', () => {
-        byttSprak((btn.dataset.lang as Sprakkode) || 'nb');
-        lukkMeny();
-      });
-    });
-
-    // ── Språknotisen ───────────────────────────────────────────────────
-    document.getElementById('sprak-notis-lukk')?.addEventListener('click', () => {
-      const notis = document.getElementById('sprak-notis');
-      if (notis) notis.hidden = true;
-      // Bare for denne fanen — notisen kommer igjen ved nytt besøk.
-      try { sessionStorage.setItem('sprak-notis-lukket', '1'); } catch { /* privat vindu */ }
-    });
-
-    document.getElementById('sprak-notis-norsk')?.addEventListener('click', () => {
-      byttSprak('nb');
-    });
-
-    // ── Nedtrekksmenyen ────────────────────────────────────────────────
-    const knapp = document.getElementById('lang-knapp');
-    const liste = document.getElementById('lang-liste');
-
-    function lukkMeny() {
-      if (!liste || !knapp) return;
-      liste.hidden = true;
-      knapp.setAttribute('aria-expanded', 'false');
-    }
-
-    knapp?.addEventListener('click', e => {
-      e.stopPropagation();
-      if (!liste) return;
-      const apen = !liste.hidden;
-      liste.hidden = apen;
-      knapp.setAttribute('aria-expanded', String(!apen));
-      if (!apen) liste.querySelector<HTMLElement>('button[aria-selected="true"]')?.focus();
-    });
-
-    document.addEventListener('click', e => {
-      if (liste && !liste.hidden && !liste.contains(e.target as Node) && e.target !== knapp) lukkMeny();
-    });
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && liste && !liste.hidden) { lukkMeny(); knapp?.focus(); }
-    });
+    import '../i18n/bytt-sprak.ts';
   </script>
 
   <!-- FAQ-accordion (global) -->
   <script>
-    document.querySelectorAll('.acc-head').forEach(btn => {
+    document.querySelectorAll('button.acc-head').forEach(btn => {
+      const boks = btn.closest('.acc-item');
+      btn.setAttribute('aria-expanded', String(!!boks?.classList.contains('open')));
       btn.addEventListener('click', () => {
-        btn.closest('.acc-item')?.classList.toggle('open');
+        btn.setAttribute('aria-expanded', String(!!boks?.classList.toggle('open')));
       });
     });
   </script>
@@ -537,7 +360,7 @@ const brodsmuleMork = morkeHero.has(sti);
   <script>
     const toggle = document.getElementById('nav-toggle');
     const navMobile = document.getElementById('nav-mobile');
-    const header = document.querySelector('.site-header');
+    const header = document.querySelector<HTMLElement>('.site-header');
 
     // Full-menyen starter rett under headeren — sett høyden dynamisk (topp-rad
     // + hovedrad varierer med skjermbredde).
@@ -556,53 +379,26 @@ const brodsmuleMork = morkeHero.has(sti);
       const open = navMobile?.classList.toggle('open');
       toggle.setAttribute('aria-expanded', String(!!open));
     });
-    navMobile?.querySelectorAll('a').forEach(a => a.addEventListener('click', lukkMeny));
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lukkMeny(); });
-  </script>
-
-  <!-- Ekstern-lenke-varsel: fang klikk på lenker til andre domener og bekreft først -->
-  <script>
-    (function () {
-      const modal   = document.getElementById('ext-modal');
-      const hostEl  = document.getElementById('ext-host');
-      const goBtn   = document.getElementById('ext-go') as HTMLButtonElement | null;
-      const cancel  = document.getElementById('ext-cancel');
-      const overlay = modal?.querySelector('.ext-modal-overlay');
-      let pending: { url: string; nyFane: boolean } | null = null;
-
-      function erEkstern(a: HTMLAnchorElement): boolean {
-        const href = a.getAttribute('href') || '';
-        if (/^(mailto:|tel:|#|javascript:)/i.test(href)) return false;
-        let u: URL;
-        try { u = new URL(a.href, location.href); } catch { return false; }
-        if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
-        return u.hostname !== location.hostname;
-      }
-
-      function lukk() { modal?.classList.remove('open'); pending = null; }
-
-      document.addEventListener('click', (e) => {
-        const t = e.target as HTMLElement;
-        const a = t.closest?.('a[href]') as HTMLAnchorElement | null;
-        if (!a || !erEkstern(a)) return;
-        e.preventDefault();
-        pending = { url: a.href, nyFane: a.target === '_blank' };
-        if (hostEl) hostEl.textContent = new URL(a.href).hostname.replace(/^www\./, '');
-        modal?.classList.add('open');
-        goBtn?.focus();
-      });
-
-      goBtn?.addEventListener('click', () => {
-        if (!pending) return;
-        const { url, nyFane } = pending;
-        lukk();
-        if (nyFane) window.open(url, '_blank', 'noopener');
-        else location.href = url;
-      });
-      cancel?.addEventListener('click', lukk);
-      overlay?.addEventListener('click', lukk);
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lukk(); });
-    })();
+    // Eksterne lenker åpner et varsel. Menyen blir stående bak, så fokus kan
+    // komme tilbake til lenken når varselet lukkes.
+    navMobile?.querySelectorAll('a:not([target="_blank"])').forEach(a => a.addEventListener('click', lukkMeny));
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !navMobile?.classList.contains('open')) return;
+      // Et åpent varsel lukkes av samme tastetrykk, og skal lukkes alene.
+      if (document.querySelector('dialog[open]')) return;
+      lukkMeny();
+      toggle?.focus();
+    });
   </script>
 </body>
 </html>
+
+<style>
+  /* Holder av plass til hCaptcha, som først lastes når skjemaet tas i bruk. */
+  :global(.h-captcha) { min-height: 82px; }
+  :global(.h-captcha[data-size="compact"]) { min-height: 144px; }
+  /* .container nullstiller luften over og under på mobil. */
+  .sprak-notis-inner { padding-top: 11px; padding-bottom: 11px; }
+  .sprak-tilbud-knapper { display: flex; gap: 8px; flex: none; }
+  @media (max-width: 640px) { .sprak-tilbud-knapper { grid-area: knapp; } }
+</style>
