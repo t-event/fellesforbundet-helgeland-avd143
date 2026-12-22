@@ -233,11 +233,11 @@ Den som booker ser samme info på kvitteringssiden (`/takk`) umiddelbart. (Autom
 1. **Sjekk om perioden er ledig** i Outlook-kalenderen
 2. **Bekreft booking** — send e-post/SMS til den som booker med:
    - Bekreftelse på at hytta er reservert
-   - Betalingsfrist
-   - **Dørkoden** (send denne manuelt — den finnes ikke på nettsiden)
+   - Betalingsfrist, hvis gjesten ikke har betalt alt. Gjesten velger selv om de betaler med en gang eller venter på bekreftelsen.
+   - Kan dere **ikke** bekrefte datoen: si fra, og betal tilbake hele beløpet hvis gjesten alt har betalt
 3. **Merk perioden som opptatt** i Outlook-kalenderen (tittel: «Opptatt»)
 4. **Følg opp betaling** — kontroller at betalingsreferansen stemmer mot innbetaling
-5. **Send nøkkel/adgang** etter betalingsbekreftelse
+5. **Send dørkoden** på SMS eller e-post når betalingen er registrert, aldri før
 
 > **Viktig:** Nettsiden er ikke et bindende bookingsystem. Booking er ikke bekreftet før kontoret sender bekreftelse. Vennligst gjør dette innen 1–2 virkedager.
 

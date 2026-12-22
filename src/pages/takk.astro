@@ -75,9 +75,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <!-- Viktig varsel -->
       <div class="alert alert-warn" style="max-width:680px; margin:0 auto 30px;">
         <span class="ic">!</span>
-        <p style="font-size:14.5px; line-height:1.6;" data-en="<strong>The date is not reserved until the office confirms.</strong> You will receive the door code by SMS/email from the office once payment is registered.">
+        <p style="font-size:14.5px; line-height:1.6;" data-en="<strong>The date is not reserved until the office confirms.</strong> You can pay now, or wait until you have the confirmation. If we cannot confirm the date, you get the full amount back. You will receive the door code by SMS/email once payment is registered.">
           <strong>Datoen er ikke reservert før avdelingen bekrefter.</strong>
-          Du får dørkoden på SMS/e-post fra avdelingen når betalingen er registrert.
+          Du kan betale nå, eller vente til du har fått bekreftelsen. Kan vi ikke bekrefte datoen, får du hele
+          beløpet tilbake. Dørkoden får du på SMS/e-post når betalingen er registrert.
         </p>
       </div>
 
@@ -91,6 +92,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
           </p>
         </div>
       </div>
+
+      <p class="muted" style="max-width:680px; margin:0 auto 26px; text-align:center; font-size:14.5px;"
+         data-en={`Cancelled rentals are not refunded. See the <a href="${base}/vilkar/" class="btn-link">rental terms</a>.`}>
+        Avbestilt leie refunderes ikke. Se <a href={`${base}/vilkar/`} class="btn-link">vilkår for leie</a>.
+      </p>
 
       <div class="takk-actions" style="text-align:center; display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
         <button type="button" id="takk-print" class="btn btn-secondary" data-en="Print / save as PDF">Skriv ut / lagre som PDF</button>

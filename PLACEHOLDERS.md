@@ -25,3 +25,12 @@ Alle øvrige plassholdere er nå fylt ut eller fjernet:
 - **Facebook-innbygging på aktuelt** ([src/pages/aktuelt.astro](src/pages/aktuelt.astro), `.fb-placeholder`) er en samtykke-tilstand, ikke midlertidig innhold — den vises til brukeren godtar informasjonskapsler. Skal ikke fjernes.
 - **Kart (Google Maps) på kontakt og hytte-i-umbukta** er også samtykke-styrt — vises som «Godta og vis kart» til brukeren godtar informasjonskapsler.
 - **Initial-avatarer** for personer (uten portrett) er en bevisst fallback, ikke en feil.
+
+## Avklart med avdelingen 23. desember 2026
+
+- ✅ **Bilder** — avdelingen har lov til å bruke bildene på nettsida.
+- ✅ **Logo** — sammenstillingen av logo og «Helgeland Avd. 143» er godkjent.
+- ✅ **Navn på tillitsvalgte** — de som står på /tillitsvalgte, har sagt ja.
+- ✅ **Påsketrekningen** — vinneren får leie i perioden til vanlig pris og på vanlige vilkår.
+- ✅ **Betaling** — gjesten velger selv om de betaler med en gang eller venter på bekreftelsen.
+- ⬜ **Databehandleravtale med Web3Forms** — mangler. Må inngås av avdelingen, se VEDLIKEHOLD.md.

@@ -381,9 +381,10 @@ Vises tydelig på Umbukta-siden og kvitteringssiden:
 
 Nettsiden har ingen admin-del. Etter mottatt e-postforespørsel:
 
-1. Sjekk bankkonto for overføring (bruk betalingsreferanse i meldingsteksten)
+1. Sjekk at datoen er ledig, og bekreft på e-post med betalingsfrist. Gjesten velger selv om de betaler med en gang eller venter på bekreftelsen. Kan datoen ikke bekreftes, betales hele beløpet tilbake.
 2. Registrer bookingen i Outlook-kalenderen som «Opptatt» → forsvinner fra ledige datoer, vanligvis i løpet av dagen
-3. Send dørkoden til leietaker på SMS eller e-post
+3. Sjekk bankkonto for overføring (betalingsreferansen står i meldingsteksten)
+4. Send dørkoden til leietaker på SMS eller e-post når betalingen er registrert
 
 ---
 

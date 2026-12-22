@@ -223,3 +223,21 @@ Disse styres i andres kontrollpanel og kan ikke fikses i koden.
 - **Feil innhold ute:** `git revert` på siste commit og push. Ny utrulling tar
   under ett minutt.
 - **Teknisk kontakt:** T-Event v/ Mathias — mathias@t-event.no · 929 63 907.
+
+## Databehandleravtale med Web3Forms (må gjøres av avdelingen)
+
+Skjemaene sendes via Web3Forms, som holder til i India og bruker servere i USA.
+Per 23. desember 2026 finnes det ingen databehandleravtale. Slik ordnes det
+(menynavnene er fra Web3Forms' egne sider og er ikke prøvd av oss):
+
+1. Logg inn hos Web3Forms med kontoen for skjemaene. Gå til **Billing** og last
+   ned databehandleravtalen (DPA). Den er ferdig signert fra deres side. Les den.
+2. I punkt 10 ligger EUs standardkontrakt som eget skjema. Bruk **Module Two**,
+   fyll ut og lagre. Står noe uklart, spør support@web3forms.com.
+3. **Form Settings → Advanced Options**: sett lagringstiden til 7 dager. Den er
+   tre år som standard. E-posten er arbeidskopien. Slett gamle innsendinger.
+4. Legg avtalen i avdelingens arkiv. Rett så avsnittet «Lagring og sletting» på
+   /personvern: ny lagringstid, og at overføringen bygger på standardkontrakten.
+
+Vil avdelingen ikke at opplysningene går til India og USA, må skjemaene flyttes
+til en leverandør i Europa.

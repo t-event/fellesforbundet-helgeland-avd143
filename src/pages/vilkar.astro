@@ -15,6 +15,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <p class="muted" style="margin-bottom:32px;" data-en="These terms apply to rental of the branch's cabin in Umbukta. Øvre Elsvatn is booked via inatur.no on inatur's terms.">
       Disse vilkårene gjelder leie av avdelingens hytte i Umbukta. Øvre Elsvatn bookes via inatur.no på inaturs vilkår.
     </p>
+    <p class="muted" style="margin:-20px 0 32px; font-size:14.5px;">
+      <span data-en="Landlord:">Utleier:</span> Fellesforbundet Helgeland avd. 143, <span data-en="Org. number">Org.nr.</span> {KONTAKT.orgnr}, {KONTAKT.adresse}, {KONTAKT.postnummer} {KONTAKT.poststed}.
+      <span data-en="Last updated: December 2026">Sist oppdatert: desember 2026</span>
+    </p>
 
     <div style="display:flex; flex-direction:column; gap:28px; font-size:16px; line-height:1.75; color:var(--tekst-dempet);">
 
@@ -29,19 +33,20 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
       <section>
         <h2 style="font-size:20px; font-weight:800; color:var(--tekst); margin-bottom:8px;" data-en="Booking and confirmation">Booking og bekreftelse</h2>
-        <p data-en="You send a non-binding booking request via the form on the cabin page. The booking is confirmed and becomes binding once the office has registered your payment. Overlapping requests are handled in the order they arrive.">
-          Du sender en uforpliktende bookingforespørsel via skjemaet på hyttesida. Bookingen bekreftes og blir
-          bindende når avdelingen har registrert betalingen din. Overlappende forespørsler behandles i den
+        <p data-en="You send a non-binding booking request via the form on the cabin page. The office replies by email. The booking is binding once the office has confirmed it and your payment is registered. Overlapping requests are handled in the order they arrive.">
+          Du sender en uforpliktende bookingforespørsel via skjemaet på hyttesida. Avdelingen svarer på
+          e-post. Bookingen er bindende når avdelingen har bekreftet den og betalingen er registrert. Overlappende forespørsler behandles i den
           rekkefølgen de kommer inn.
         </p>
       </section>
 
       <section>
         <h2 style="font-size:20px; font-weight:800; color:var(--tekst); margin-bottom:8px;" data-en="Payment">Betaling</h2>
-        <p data-en={`Payment is made by bank transfer to the branch's account <strong>${KONTONUMMER}</strong>. Use the payment reference shown on the confirmation page so we can match your payment to your booking. The booking is held until payment is registered within the stated deadline.`}>
-          Betaling skjer ved bankoverføring til avdelingens konto <strong>{KONTONUMMER}</strong>. Bruk
-          betalingsreferansen du får på bekreftelsessida, slik at vi kan koble betalingen til bookingen din.
-          Bookingen holdes av til betalingen er registrert innen oppgitt frist.
+        <p data-en={`You choose whether to pay right away or wait until the office has confirmed. Pay by bank transfer to the branch's account <strong>${KONTONUMMER}</strong> and use the payment reference shown on the confirmation page. If you wait, we hold the date until the deadline given in the confirmation. If we cannot confirm the date, you get the full amount back.`}>
+          Du velger selv om du betaler med en gang eller venter til avdelingen har bekreftet. Betal med
+          bankoverføring til avdelingens konto <strong>{KONTONUMMER}</strong> og bruk betalingsreferansen du
+          får på bekreftelsessida. Venter du, holder vi av datoen til fristen som står i bekreftelsen. Kan vi
+          ikke bekrefte datoen, får du hele beløpet tilbake.
         </p>
       </section>
 
@@ -50,6 +55,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         <p data-en="Cancelled rentals are not refunded. Contact the office if you need to change the date — we will help if possible. We recommend that you have travel/cancellation insurance in place.">
           Avbestilt leie refunderes ikke. Ta kontakt med avdelingen hvis du trenger å endre dato — vi hjelper
           så langt det er mulig. Vi anbefaler at du har reise-/avbestillingsforsikring i orden.
+        </p>
+        <p style="margin-top:12px;" data-en="If the branch has to cancel, or the cabin cannot be used because of something on our side, you get your money back for the days you cannot use, or a new date if you prefer.">
+          Må avdelingen avlyse, eller kan hytta ikke brukes på grunn av forhold på vår side, får du pengene
+          tilbake for dagene du ikke får brukt, eller en ny dato hvis du heller vil det.
+        </p>
+        <p style="margin-top:12px;" data-en="The rental is for specific dates. The 14-day right of withdrawal therefore does not apply (Norwegian Right of Withdrawal Act, section 22 m).">
+          Leien gjelder bestemte datoer. Derfor gjelder ikke 14 dagers angrerett (angrerettloven § 22 bokstav m).
         </p>
       </section>
 
@@ -63,11 +75,15 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
       <section>
         <h2 style="font-size:20px; font-weight:800; color:var(--tekst); margin-bottom:8px;" data-en="Responsibility and house rules">Ansvar og husregler</h2>
-        <p data-en={`The cabin is rented as-is. The renter is responsible for leaving it clean and tidy, and must replace or compensate for damage and missing items beyond normal wear. The branch is not liable for personal belongings or for injury/loss during the stay. Full house rules and practical info are on <a href="${base}/umbukta/" class="btn-link">the cabin page</a>.`}>
+        <p data-en={`The cabin is rented as-is. The renter is responsible for leaving it clean and tidy, and must replace or compensate for damage and missing items beyond normal wear. The branch is not liable for loss of or damage to personal belongings, unless it is caused by a fault on our side. This does not limit liability for personal injury under the law. Full house rules and practical info are on <a href="${base}/umbukta/" class="btn-link">the cabin page</a>.`}>
           Hytta leies ut som den er. Leietaker er ansvarlig for å forlate den ryddig og rengjort, og må erstatte
-          skader og manglende inventar utover normal slitasje. Avdelingen er ikke ansvarlig for personlige
-          eiendeler eller for skade/tap under oppholdet. Fullstendige husregler og praktisk info står på
+          skader og manglende inventar utover normal slitasje. Avdelingen er ikke ansvarlig for tap av
+          eller skade på personlige eiendeler, med mindre det skyldes feil fra vår side. Dette begrenser ikke
+          ansvar for personskade som følger av loven. Fullstendige husregler og praktisk info står på
           <a href={`${base}/umbukta/`} class="btn-link">hyttesida</a>.
+        </p>
+        <p style="margin-top:12px;" data-en="If something is wrong with the cabin when you arrive, call the office as soon as you can, so we can put it right.">
+          Er noe galt med hytta når du kommer, ring avdelingen så fort du kan, så vi får rettet det.
         </p>
       </section>
 
