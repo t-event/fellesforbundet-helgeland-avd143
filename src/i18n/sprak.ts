@@ -38,11 +38,11 @@ export const ANTALL_TEKSTER = 842;
 // Andel oversatt per språk (0–1). Skrives av `npm run tekster` — her ligger
 // bare tall, aldri selve tekstene.
 export const DEKNING: Record<string, number> = {
-  es: 0.8670,
-  lt: 0.8670,
-  lv: 0.8670,
-  pl: 0.8670,
-  ro: 0.8670,
+  es: 1.0000,
+  lt: 1.0000,
+  lv: 1.0000,
+  pl: 1.0000,
+  ro: 1.0000,
 };
 
 export interface Sprak {
