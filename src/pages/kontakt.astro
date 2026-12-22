@@ -78,10 +78,10 @@ const googleEmbed = `https://www.google.com/maps?q=${encodeURIComponent(mapQuery
           <div class="kart">
             <MapEmbed src={googleEmbed} title="Kart over avdelingskontoret (Google Maps)" titleEn="Map of the branch office (Google Maps)" />
           </div>
-          <p class="muted" style="font-size:12.5px; margin-top:8px; display:flex; align-items:center; gap:6px;">
+          <p class="muted" style="font-size:12.5px; margin-top:8px; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px;">
             <span aria-hidden="true" style="display:inline-flex; color:var(--rod);"><Icon name="map-pin" size={15} /></span>
-            {KONTAKT.adresse}, {KONTAKT.postnummer} {KONTAKT.poststed} ·
-            <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer" class="btn-link" style="font-size:12.5px;" data-en="Open in Google Maps ↗">Åpne i Google Maps ↗</a>
+            <span>{KONTAKT.adresse}, {KONTAKT.postnummer} {KONTAKT.poststed}</span>
+            <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer" class="btn-link" style="font-size:12.5px; white-space:nowrap;" data-en="Open in Google Maps ↗">Åpne i Google Maps ↗</a>
           </p>
         </div>
       </div>

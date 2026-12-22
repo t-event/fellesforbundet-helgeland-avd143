@@ -40,7 +40,7 @@ export const translations = {
     umbukta_booking_title: 'Send forespørsel',
     umbukta_booking_lead: 'Uforpliktende — avdelingen bekrefter bookingen.',
     umbukta_rules_title: 'Husregler & praktisk info',
-    umbukta_faq_title: 'Ofte stilte spørsmål — Umbukta',
+    umbukta_faq_title: 'Ofte stilte spørsmål',
 
     // Skjema
     form_from: 'Fra dato',
@@ -49,7 +49,7 @@ export const translations = {
     form_email: 'E-post',
     form_phone: 'Telefon',
     form_prisgruppe: 'Prisgruppe',
-    form_forbund: 'Hvilket LO-forbund? *',
+    form_forbund: 'Hvilket LO-forbund?',
     form_total: 'Beregnet totalpris',
     form_message: 'Melding til avdelingen (valgfritt)',
     form_message_ph: 'Spørsmål, hund, ankomsttid …',
@@ -70,7 +70,6 @@ export const translations = {
     takk_konto: 'Kontonummer',
     takk_ref: 'Betalingsreferanse',
     takk_belop: 'Beløp',
-    takk_warning: 'Datoen er ikke reservert før avdelingen bekrefter. Du får dørkoden på SMS/e-post fra avdelingen når betalingen er registrert.',
     takk_back: '← Tilbake til forsiden',
 
     // Påske
@@ -135,7 +134,7 @@ export const translations = {
     umbukta_booking_title: 'Send a request',
     umbukta_booking_lead: 'Non-binding — the office confirms the booking.',
     umbukta_rules_title: 'House rules & practical info',
-    umbukta_faq_title: 'Frequently asked questions — Umbukta',
+    umbukta_faq_title: 'Frequently asked questions',
 
     form_from: 'Check-in date',
     form_to: 'Check-out date',
@@ -143,7 +142,7 @@ export const translations = {
     form_email: 'Email',
     form_phone: 'Phone',
     form_prisgruppe: 'Member category',
-    form_forbund: 'Which LO union? *',
+    form_forbund: 'Which LO union?',
     form_total: 'Estimated total price',
     form_message: 'Message to the office (optional)',
     form_message_ph: 'Questions, dog, arrival time …',
@@ -162,7 +161,6 @@ export const translations = {
     takk_konto: 'Account number',
     takk_ref: 'Payment reference',
     takk_belop: 'Amount',
-    takk_warning: 'The date is not reserved until the office confirms. You will receive the door code by SMS/email from the office once payment is registered.',
     takk_back: '← Back to home',
 
     paske_badge: '★ Lottery',

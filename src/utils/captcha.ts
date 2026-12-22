@@ -16,6 +16,14 @@ const captchaer = document.querySelectorAll<HTMLElement>('.h-captcha');
 let lastetSprak: string | null = null;
 let skjemaRort = false;
 
+// Nettleseren kan fylle ut feltene igjen ved «Tilbake» uten å melde fra om det.
+function harInnhold(): boolean {
+  return [...captchaer].some(el => [...(el.closest('form')?.elements ?? [])].some(f =>
+    f instanceof HTMLTextAreaElement ? f.name !== 'h-captcha-response' && f.name !== 'g-recaptcha-response' && f.value !== f.defaultValue
+    : f instanceof HTMLInputElement && f.type !== 'hidden'
+      && (f.value !== f.defaultValue || f.checked !== f.defaultChecked)));
+}
+
 function settStorrelse() {
   captchaer.forEach(el => {
     // Vanlig hCaptcha er 302 px bred og stikker ut av smale skjemaer (f.eks.
@@ -61,5 +69,5 @@ if (captchaer.length) {
  * bedre enn å miste alt man har skrevet.
  */
 export function maaLastePaaNytt(sprak: string): boolean {
-  return lastetSprak !== null && lastetSprak !== sprak && !skjemaRort;
+  return lastetSprak !== null && lastetSprak !== sprak && !skjemaRort && !harInnhold();
 }

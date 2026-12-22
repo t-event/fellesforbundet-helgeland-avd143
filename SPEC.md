@@ -541,7 +541,7 @@ språk. **Slås den av, skal de to sidene rettes tilbake.**
 | `/images/` | 30 dager | Ingen hash. Bytter du foto uten å endre filnavn, må cachen tømmes |
 
 **Alt annet skal bli stående på `max-age=600`.** `/availability.json` oppdateres
-hver time og har ikke hash i filnavnet — en bred cache-regel ville frosset
+flere ganger i døgnet og har ikke hash i filnavnet — en bred cache-regel ville frosset
 bookingkalenderen. Det samme gjelder `/i18n/*.json` og sitemapet.
 
 **E-postobfuskering (Scrape Shield) er slått av.** Den skjøt inn

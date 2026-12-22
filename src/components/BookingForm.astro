@@ -179,6 +179,11 @@ const PRISGRUPPER = [
   .prisvalg input:checked ~ .prisvalg-navn { font-weight: 700; }
   .prisvalg-navn { flex: 1; min-width: 0; }
   .prisvalg-pris { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+  @media (max-width: 359px) {
+    .prisvalg label { flex-wrap: wrap; }
+    .prisvalg-navn { flex-basis: calc(100% - 32px); }
+    .prisvalg-pris { margin-left: 32px; }
+  }
   .prisvalg-pris small { font-size: 12.5px; font-weight: 500; color: var(--tekst-dempet); }
 </style>
 
@@ -397,7 +402,7 @@ const { feil } = kobleSkjema(form, {
 });
 
 oppdaterGruppe();
-paSprakendring(() => { visUkjentLedighet(); visPris(); });
+paSprakendring(() => { visUkjentLedighet(); oppdaterDatoer(); });
 // Ved «Tilbake» fyller nettleseren inn gamle verdier uten å melde change.
 window.addEventListener('pageshow', () => { oppdaterDatoer(); oppdaterGruppe(); });
 </script>

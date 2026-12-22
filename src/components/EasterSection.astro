@@ -186,13 +186,13 @@ if (seksjonEl && (testMode || isEasterSectionVisible(now))) {
 // Vis skjema eller «frist passert»
 const skjemaEl  = document.getElementById('paske-skjema');
 const fristPEl  = document.getElementById('paske-frist-passert');
-if (testMode || isEasterRegistrationOpen(now)) {
-  skjemaEl?.removeAttribute('style');
-  if (fristPEl) fristPEl.style.display = 'none';
-} else {
-  if (skjemaEl) skjemaEl.style.display = 'none';
-  if (fristPEl) fristPEl.style.display = 'flex';
+const erApent = () => testMode || isEasterRegistrationOpen(new Date());
+function visRiktigDel() {
+  if (erApent()) skjemaEl?.removeAttribute('style');
+  else if (skjemaEl) skjemaEl.style.display = 'none';
+  if (fristPEl) fristPEl.style.display = erApent() ? 'none' : 'flex';
 }
+visRiktigDel();
 
 // Skjemainnsending
 const navn    = felt('paske-navn');
@@ -200,6 +200,16 @@ const epost   = felt('paske-epost');
 const telefon = felt('paske-telefon');
 const p1      = felt('paske-p1');
 const p2      = felt('paske-p2');
+
+// Sida kan ha stått åpen siden før fristen. Da skal ingen få kvittering på en
+// påmelding som kom for sent. `capture` gjør at dette kjører før innsendingen.
+felt<HTMLFormElement>('paske-form').addEventListener('submit', e => {
+  if (erApent()) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  visRiktigDel();
+  fristPEl?.scrollIntoView({ block: 'center' });
+}, true);
 
 kobleSkjema(felt<HTMLFormElement>('paske-form'), {
   feilboks: 'paske-feil',

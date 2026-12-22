@@ -53,6 +53,8 @@ function byttSprak(lang: Sprakkode) {
 /** Når den besøkende selv velger språk. Bare da lagres det. */
 function velgSprak(lang: Sprakkode) {
   try { localStorage.setItem('lang', lang); } catch { /* privat vindu */ }
+  // Knappen man trykket på, kan forsvinne. Flytt fokus før den gjør det.
+  knapp?.focus({ preventScroll: true });
   document.getElementById('sprak-tilbud')?.remove();
   if (maaLastePaaNytt(lang)) { location.reload(); return; }
   byttSprak(lang);
@@ -179,7 +181,6 @@ byttSprak(aktivtSprak());
 document.querySelectorAll<HTMLElement>('.lang button, .lang-liste button').forEach(btn => {
   btn.addEventListener('click', () => {
     lukkMeny();
-    knapp?.focus();
     velgSprak((btn.dataset.lang as Sprakkode) || 'nb');
   });
 });
@@ -187,6 +188,7 @@ document.querySelectorAll<HTMLElement>('.lang button, .lang-liste button').forEa
 // ── Språknotisen ───────────────────────────────────────────────────
 document.getElementById('sprak-notis-lukk')?.addEventListener('click', () => {
   const notis = document.getElementById('sprak-notis');
+  knapp?.focus({ preventScroll: true });
   if (notis) notis.hidden = true;
   // Bare for denne fanen — notisen kommer igjen ved nytt besøk.
   try { sessionStorage.setItem('sprak-notis-lukket', '1'); } catch { /* privat vindu */ }

@@ -83,7 +83,8 @@ function lenke(href: string, tekst: string) {
   const a = document.createElement('a');
   a.href = href;
   a.textContent = tekst;
-  a.style.cssText = 'text-decoration:underline; white-space:nowrap;';
+  // E-postadressen er bredere enn boksen på små telefoner og må kunne brytes.
+  a.style.cssText = `text-decoration:underline; ${href.startsWith('tel:') ? 'white-space:nowrap' : 'overflow-wrap:anywhere'};`;
   return a;
 }
 

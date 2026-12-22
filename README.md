@@ -95,7 +95,7 @@ Nettsiden bruker [Web3Forms](https://web3forms.com) som skjematjeneste — grati
 
 Web3Forms har to atskilte «adresser»:
 
-- **Admin-/innloggingskonto:** `hyttebooking.ffh143@gmail.com` — dette er kontoen som Web3Forms administreres fra. Mathias (T-Event) har tilgang. Access key-en hører til denne kontoen.
+- **Admin-/innloggingskonto:** egen konto for skjemaene. Adressen står ikke her fordi repoet er offentlig; spør avdelingen eller T-Event, som har tilgang. Access key-en hører til denne kontoen.
 - **Mottaker av skjema-e-postene:** **`avd143@fellesforbundet.no`** — settes som «Send Email To» i Web3Forms-dashbordet, så alle innsendinger havner i avdelingens innboks, ikke i gmail-kontoen. (Endret 7. september 2026 fra den midlertidige gmail-adressen.)
 
 > **Ikke bland disse to:** mottakeradressen over er `…@fellesforbundet.**no**`, mens
@@ -106,7 +106,7 @@ Slik at Mathias styrer/administrerer oppsettet, mens selve henvendelsene går ti
 
 ### Opprette / endre konto
 
-1. Gå til [web3forms.com](https://web3forms.com) og logg inn med `hyttebooking.ffh143@gmail.com`
+1. Gå til [web3forms.com](https://web3forms.com) og logg inn med avdelingens konto for skjemaene (se over)
 2. Sett **«Send Email To»** til avdelingens e-post i skjema-innstillingene
 3. Kopier **Access Key** (en lang streng, f.eks. `abc123-...`)
 4. Legg denne inn som GitHub-hemmeligheten `WEB3FORMS_KEY` (se trinn 2 over)

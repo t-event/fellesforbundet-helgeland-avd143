@@ -382,6 +382,12 @@ const organisasjon = {
     // Eksterne lenker åpner et varsel. Menyen blir stående bak, så fokus kan
     // komme tilbake til lenken når varselet lukkes.
     navMobile?.querySelectorAll('a:not([target="_blank"])').forEach(a => a.addEventListener('click', lukkMeny));
+    // Tabber man forbi siste lenke, skal ikke menyen bli liggende over det som har
+    // fokus. Varselet om eksterne lenker teller ikke som å gå ut av menyen.
+    navMobile?.addEventListener('focusout', e => {
+      const til = e.relatedTarget as HTMLElement | null;
+      if (til && til !== toggle && !navMobile.contains(til) && !til.closest('dialog')) lukkMeny();
+    });
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !navMobile?.classList.contains('open')) return;
       // Et åpent varsel lukkes av samme tastetrykk, og skal lukkes alene.

@@ -34,6 +34,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   const banner = document.getElementById('cookie-banner')!;
   let apnetFra: HTMLElement | null = null;
 
+  // Banneret ligger over bunnen av sida. Hold av like mye plass, ellers kan det
+  // som har tastaturfokus, og bunnteksten, bli liggende skjult bak det.
+  new ResizeObserver(() => {
+    const plass = banner.offsetHeight ? `${Math.min(banner.offsetHeight + 32, innerHeight * 0.6)}px` : '';
+    document.documentElement.style.scrollPaddingBottom = plass;
+    document.body.style.paddingBottom = plass;
+  }).observe(banner);
+
   if (!harSvart()) banner.classList.add('show');
 
   document.getElementById('cookie-all')!.addEventListener('click', () => lagreSamtykke({ kart: true, facebook: true }));
