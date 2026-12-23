@@ -7,6 +7,12 @@ on:
     - cron: '23 6 * * *'
   workflow_dispatch:  # Kan også kjøres manuelt fra GitHub UI
 
+# Begge datajobbene pusher til main. Kjører de samtidig, avvises den ene pushen,
+# så de venter på hverandre.
+concurrency:
+  group: data-til-main
+  cancel-in-progress: false
+
 permissions:
   contents: write  # Nødvendig for å committe src/data/arrangementer.json
   actions: write   # Nødvendig for å utløse deploy-workflowen etter push
